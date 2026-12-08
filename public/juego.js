@@ -127,9 +127,9 @@
   }
   // ---------- Música de afuera: piano original en bucle (compuesto para el juego) ----------
   const musica = (() => {
-    const BPM = 92, OCTAVO = 60 / BPM / 2;
     const midi = n => 440 * Math.pow(2, (n - 69) / 12);
-    // Am – F – C – E  (acordes, bajo y melodía propia)
+    // ===== Afuera: piano original (Am – F – C – E), 92 BPM, en octavos =====
+    const OCTAVO = 60 / 92 / 2;
     const COMPASES = [
       { ac: [57, 60, 64], bajo: 45, mel: { 0: 76, 3: 74, 4: 72, 6: 71 } },
       { ac: [53, 57, 60], bajo: 41, mel: { 0: 69, 2: 72, 4: 77 } },
@@ -137,8 +137,16 @@
       { ac: [56, 59, 64], bajo: 40, mel: { 0: 71, 2: 68, 4: 71, 6: 76 } },
     ];
     const ARP = [0, 1, 2, 3, 2, 1, 2, 3];
-    let master = null, eco = null, paso = 0, proximo = 0, timer = null, afuera = true, hablando = false, activa = false;
-    const VOL = .2;
+    // ===== Pista: dance original (Am – F – C – G), 124 BPM, en semicorcheas =====
+    const SEMI = 60 / 124 / 4;
+    const PISTA = [
+      { ac: [57, 60, 64], raiz: 33 }, { ac: [53, 57, 60], raiz: 29 },
+      { ac: [55, 60, 64], raiz: 36 }, { ac: [55, 59, 62], raiz: 31 },
+    ];
+    const VOL_PIANO = .16, VOL_PISTA = .11;
+    let busPiano = null, busPista = null, ruido = null, paso = 0, proximo = 0, timer = null;
+    let afuera = true, hablando = false, activa = false;
+
     function nota(n, t, dur, vol) {
       const f = midi(n), g = ac.createGain();
       [[1, 'sine', 1], [2, 'triangle', .25], [3, 'sine', .08]].forEach(([m, tipo, v]) => {
@@ -148,36 +156,79 @@
       });
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008);
       g.gain.exponentialRampToValueAtTime(.0008, t + dur);
-      g.connect(master);
+      g.connect(busPiano);
     }
-    function tocarPaso(i, t) {
+    function pasoPiano(i, t) {
       const ciclo = Math.floor(i / 32), c = COMPASES[Math.floor(i / 8) % 4], s = i % 8;
       const ton = ARP[s] === 3 ? c.ac[0] + 12 : c.ac[ARP[s]];
-      nota(ton + 12, t, 1.1, s % 2 ? .18 : .26);                 // arpegio
-      if (s === 0 || s === 4) nota(c.bajo, t, 1.8, .32);         // bajo
-      if (ciclo % 2 === 1 && c.mel[s]) nota(c.mel[s], t, 1.4, .3); // melodía cada 2.ª vuelta
+      nota(ton + 12, t, 1.1, s % 2 ? .18 : .26);
+      if (s === 0 || s === 4) nota(c.bajo, t, 1.8, .32);
+      if (ciclo % 2 === 1 && c.mel[s]) nota(c.mel[s], t, 1.4, .3);
     }
+
+    // --- instrumentos de la pista ---
+    function env(g, t, vol, dur) { g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); }
+    function bombo(t) {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + .12);
+      env(g, t, 1, .32); o.connect(g); g.connect(busPista); o.start(t); o.stop(t + .35);
+    }
+    function golpeRuido(t, tipo, frec, vol, dur) {
+      const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      src.buffer = ruido; f.type = tipo; f.frequency.value = frec;
+      env(g, t, vol, dur); src.connect(f); f.connect(g); g.connect(busPista); src.start(t); src.stop(t + dur + .02);
+    }
+    function bajoPista(n, t) {
+      const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
+      o.type = 'sawtooth'; o.frequency.value = midi(n); f.type = 'lowpass'; f.frequency.value = 520;
+      env(g, t, .42, .2); o.connect(f); f.connect(g); g.connect(busPista); o.start(t); o.stop(t + .22);
+    }
+    function acorde(notas, t, dur) {
+      const f = ac.createBiquadFilter(), g = ac.createGain();
+      f.type = 'lowpass'; f.frequency.setValueAtTime(2400, t); f.frequency.exponentialRampToValueAtTime(700, t + dur);
+      env(g, t, .14, dur); f.connect(g); g.connect(busPista);
+      notas.forEach(n => { const o = ac.createOscillator(); o.type = 'square'; o.frequency.value = midi(n + 12); o.connect(f); o.start(t); o.stop(t + dur + .02); });
+    }
+    function pasoPista(i, t) {
+      const s = i % 16, c = PISTA[Math.floor(i / 16) % 4], vuelta = Math.floor(i / 64);
+      if (s % 4 === 0) bombo(t);                                   // bombo en cada tiempo
+      if (s === 4 || s === 12) golpeRuido(t, 'bandpass', 1500, .5, .16); // palmas
+      if (s % 4 === 2) golpeRuido(t, 'highpass', 7000, .22, .05);  // charles a contratiempo
+      if (s % 4 === 2 || s === 15) bajoPista(c.raiz + (s === 15 ? 12 : 0), t);
+      if (s === 3 || s === 10 || (vuelta % 2 && s === 14)) acorde(c.ac, t, .18);
+    }
+
     function programar() {
-      while (proximo < ac.currentTime + .4) { tocarPaso(paso++, proximo); proximo += OCTAVO; }
+      const dur = afuera ? OCTAVO : SEMI;
+      while (proximo < ac.currentTime + .4) { (afuera ? pasoPiano : pasoPista)(paso++, proximo); proximo += dur; }
     }
     function volumen() {
-      if (!master) return;
-      const v = !afuera ? 0 : hablando ? VOL * .35 : VOL;
-      master.gain.setTargetAtTime(v, ac.currentTime, .25);
+      if (!busPiano) return;
+      const k = hablando ? .35 : 1, t = ac.currentTime;
+      busPiano.gain.setTargetAtTime(afuera ? VOL_PIANO * k : 0, t, .3);
+      busPista.gain.setTargetAtTime(afuera ? 0 : VOL_PISTA * (hablando ? .3 : 1), t, .3);
     }
     return {
       iniciar() {
         if (!ac || activa || qs.has('sinmusica')) return;
         activa = true;
-        master = ac.createGain(); master.gain.value = 0;
+        busPiano = ac.createGain(); busPiano.gain.value = 0;
         const filtro = ac.createBiquadFilter(); filtro.type = 'lowpass'; filtro.frequency.value = 2600;
-        eco = ac.createDelay(); eco.delayTime.value = .32;
+        const eco = ac.createDelay(); eco.delayTime.value = .32;
         const fb = ac.createGain(); fb.gain.value = .28;
-        master.connect(filtro); filtro.connect(ac.destination);
+        busPiano.connect(filtro); filtro.connect(ac.destination);
         filtro.connect(eco); eco.connect(fb); fb.connect(eco); fb.connect(ac.destination);
+        busPista = ac.createGain(); busPista.gain.value = 0; busPista.connect(ac.destination);
+        ruido = ac.createBuffer(1, ac.sampleRate * .3, ac.sampleRate);
+        const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
         proximo = ac.currentTime + .1; timer = setInterval(programar, 120); volumen();
       },
-      afuera(si) { afuera = si; volumen(); },
+      afuera(si) {
+        if (si === afuera) return;
+        afuera = si; paso = 0;
+        if (ac) proximo = Math.max(proximo, ac.currentTime + .05);
+        volumen();
+      },
       hablando(si) { hablando = si; volumen(); },
     };
   })();
