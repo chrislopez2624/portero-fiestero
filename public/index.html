@@ -19,39 +19,42 @@
 <div id="escena">
   <div id="cielo"><div class="estrellas"></div><div id="ciudad"></div></div>
 
-  <!-- Barra de arriba -->
+  <!-- Arriba: título, números, meta de regalos y rey del live -->
   <header id="titulo">
     <h1>¿TE DEJA <span>ENTRAR?</span></h1>
-    <p class="como">Comenta por qué quieres entrar · <i>Comment why you should get in</i></p>
-    <p class="como2">Tip: empieza con <b>«En esta fiesta…»</b> y crea una regla 🎉</p>
-    <div id="contadores">
-      <div class="pill">🎉 Adentro: <b id="adentro">0</b></div>
-      <div class="pill">🚫 Rebotados: <b id="rebotados">0</b></div>
-      <div class="energia"><span>🔥 Energía</span><div class="barra"><div id="energia"></div></div></div>
+    <p class="sub">💬 Comenta para entrar · <i>Comment to get in</i></p>
+    <div id="numeros">
+      <div class="pill">👀 <b id="viendo">0</b></div>
+      <div class="pill">🎉 <b id="adentro">0</b></div>
+      <div class="pill">🚫 <b id="rebotados">0</b></div>
+      <div class="pill likes">❤️ <div class="barra"><div id="energia"></div></div></div>
     </div>
   </header>
+  <div id="meta"><div id="meta-relleno"></div><div id="meta-texto">🎁 0 / 50 → 🕺 EL PORTERO BAILA</div></div>
+  <div id="rey" class="vacio">
+    <div class="rey-foto"><img id="rey-img" alt="" referrerpolicy="no-referrer"><span id="rey-ini">👑</span></div>
+    <div class="rey-txt"><small>REY DEL LIVE</small><b id="rey-nombre">Manda un regalo y sé el rey</b></div>
+    <div id="rey-monedas"></div>
+  </div>
 
   <!-- Tarjeta de solicitud -->
   <section id="tarjeta" class="vacia">
-    <div class="cabecera"><span class="t-titulo">SOLICITUD DE ENTRADA</span><span id="t-pase" class="pase">GENERAL</span></div>
     <div class="cuerpo">
       <div class="avatar"><img id="t-foto" alt="" referrerpolicy="no-referrer"><span id="t-inicial"></span></div>
       <div class="datos">
-        <div id="t-nombre">—</div>
-        <div class="t-label">MOTIVO</div>
+        <div class="linea1"><span id="t-nombre">—</span><span id="t-pase" class="pase"></span></div>
         <div id="t-motivo">—</div>
       </div>
     </div>
     <div id="sello"></div>
-    <div class="espera"><b>¡La puerta está abierta!</b><span>Comenta y haz fila 👇</span></div>
+    <div class="espera"><b>🚪 PUERTA ABIERTA</b><span>Comenta y haz fila 👇</span></div>
   </section>
 
   <!-- Pared del club -->
   <div id="pared">
     <div id="neon"><span class="n1">FIESTA</span><span class="n2">★ PRIVADA ★</span></div>
     <div id="puerta"><div class="luz-adentro"><div class="bailan"></div></div><div class="hoja izq"></div><div class="hoja der"></div></div>
-    <div id="reglas" class="tablero"><h3>📜 REGLAS DE LA FIESTA</h3><ol id="lista-reglas"><li class="nada">Aún no hay reglas.<br>Comenta «En esta fiesta…»</li></ol></div>
-    <div id="vips" class="tablero"><h3>💎 TOP VIP</h3><div id="dueno"></div><ol id="lista-vip"><li class="nada">Manda un regalo y pasa primero</li></ol></div>
+    <div id="reglas" class="tablero"><h3>📜 REGLAS</h3><ol id="lista-reglas"><li class="nada">Comenta «En esta fiesta…»</li></ol></div>
   </div>
 
   <div id="suelo"><div class="alfombra"></div></div>
@@ -65,21 +68,25 @@
 
   <div id="invitado"></div>
   <div id="portero"></div>
+  <div id="respuesta"><div id="r-texto"></div></div>
 
+  <!-- Adentro -->
   <div id="salon">
-    <div class="pista" id="pista"></div>
-    <div class="cabina"><div id="dj"></div><div class="mesa">DJ 🎧</div></div>
+    <div class="fondo"></div>
+    <div class="pista"><div class="luz a"></div><div class="luz b"></div></div>
+    <div class="haz h1"></div><div class="haz h2"></div><div class="haz h3"></div>
+    <div class="parlante izq"></div><div class="parlante der"></div>
+    <div class="cabina"><div id="dj"></div><div class="mesa">DJ</div></div>
     <div class="bola">🪩</div>
-    <div class="rayos"></div>
     <div id="bailarines"></div>
-    <div class="cartel"><b>🎉 ADENTRO DE LA FIESTA</b><span id="salon-cuenta"></span></div>
+    <div class="cartel">🎉 ADENTRO <b id="salon-cuenta">0</b></div>
     <div id="dj-globo"></div>
-    <div class="ayuda">¿Ya estás adentro? Escribe: <b>baila · salta · gira · beso · fuego</b></div>
+    <div class="ayuda">💬 <b>baila · salta · gira · beso · fuego</b></div>
   </div>
 
-  <div id="fila"><span class="lbl">EN FILA</span><div id="fila-lista"></div></div>
-
-  <div id="respuesta"><div class="quien">🕶️ EL PORTERO</div><div id="r-texto">Esperando al primero…</div></div>
+  <!-- La calle: todos los que están viendo el live -->
+  <div id="publico"></div>
+  <div id="publico-mas"></div>
 
   <footer id="regalos">
     <div class="nivel" id="nivel1"><div class="ico">🌹</div><div class="linea"><b class="nom">Rosa</b><span class="mon">🪙 1</span></div><span class="que">⚡ Pase VIP</span></div>
@@ -90,7 +97,7 @@
   <div id="efectos"></div>
   <div id="lasers"></div>
   <div id="avisos"></div>
-  <div id="estado"></div>
+  <div id="conexion"></div>
 </div>
 </div>
 
@@ -100,6 +107,7 @@
   <input id="p-nombre" placeholder="usuario" value="tester">
   <input id="p-texto" placeholder="comentario" value="En esta fiesta todos tienen perro">
   <button data-a="comentario">💬 Comentar</button>
+  <button data-a="entra">👋 Entra</button>
   <button data-a="regalo1">🌹 Rosa</button>
   <button data-a="regalo30">🍩 30</button>
   <button data-a="regalo100">💎 100</button>

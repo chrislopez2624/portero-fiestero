@@ -115,6 +115,23 @@ function persona(d) {
   };
 }
 
+// Al reconectar, TikTok vuelve a mandar los últimos mensajes: se ignoran los ya vistos y los viejos
+const vistos = new Map();
+let conectadoEn = 0;
+function repetido(d) {
+  const c = d.common || d.baseMessage || {};
+  const ts = Number(c.createTime || d.createTime || 0);
+  if (ts > 1e12 && conectadoEn && ts < conectadoEn - 5000) return true;
+  const u = d.user || {};
+  const clave = String(c.msgId || c.messageId || d.msgId || '') || ('t|' + (u.id || u.userId || u.nickname) + '|' + (d.content || ''));
+  const ahora = Date.now(), antes = vistos.get(clave);
+  vistos.set(clave, ahora);
+  if (vistos.size > 3000) for (const [k, t] of vistos) { if (ahora - t > 600000) vistos.delete(k); if (vistos.size < 2000) break; }
+  // Sin id real: el mismo texto de la misma persona en menos de 8 s cuenta como repetido
+  if (clave.startsWith('t|')) return antes && ahora - antes < 8000;
+  return !!antes;
+}
+
 function conectarTikTok(nombreUsuario) {
   const { TikTokLiveConnection, WebcastEvent, ControlEvent } = require('tiktok-live-connector');
   let con = null, esperando = null, intentos = 0;
@@ -127,9 +144,15 @@ function conectarTikTok(nombreUsuario) {
     });
 
     c.on(WebcastEvent.CHAT, d => {
+      if (repetido(d)) return;
       const texto = String(d.content || d.comment || '').trim();
       if (texto) enviar({ tipo: 'comentario', usuario: persona(d), texto });
     });
+
+    // Alguien entra al live: aparece en la calle
+    c.on(WebcastEvent.MEMBER, d => { if (!repetido(d)) enviar({ tipo: 'entra', usuario: persona(d) }); });
+    // Cuántos están viendo
+    c.on(WebcastEvent.ROOM_USER, d => { const n = Number(d.viewerCount ?? d.totalUser ?? 0); if (n) enviar({ tipo: 'viendo', cantidad: n }); });
 
     c.on(WebcastEvent.GIFT, d => {
       const g = d.gift || {};
@@ -182,6 +205,7 @@ function conectarTikTok(nombreUsuario) {
     }
     intentos++;
     con = crear();
+    conectadoEn = Date.now();
     con.connect()
       .then(() => { intentos = 0; ponerEstado({ conectado: true, mensaje: `Conectado al live de @${nombreUsuario}` }); })
       .catch(err => {
