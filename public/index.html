@@ -17,24 +17,31 @@
 <body>
 <div id="marco">
 <div id="escena">
-  <div id="cielo"><div class="estrellas"></div><div id="ciudad"></div></div>
-
-  <!-- Arriba: título, números, meta de regalos y rey del live -->
-  <header id="titulo">
-    <h1>¿TE DEJA <span>ENTRAR?</span></h1>
-    <p class="sub">💬 Comenta para entrar · <i>Comment to get in</i></p>
-    <div id="numeros">
-      <div class="pill">👀 <b id="viendo">0</b></div>
-      <div class="pill">🎉 <b id="adentro">0</b></div>
-      <div class="pill">🚫 <b id="rebotados">0</b></div>
-      <div class="pill likes">❤️ <div class="barra"><div id="energia"></div></div></div>
+  <!-- Mundo: todo lo que la "cámara" puede acercar -->
+  <div id="mundo">
+    <div id="cielo"><div class="estrellas"></div><div id="ciudad"></div></div>
+    <div id="pared">
+      <div id="neon"><span class="n1">FIESTA</span><span class="n2">★ PRIVADA ★</span></div>
+      <div id="puerta"><div class="luz-adentro"><div class="bailan"></div></div><div class="hoja izq"></div><div class="hoja der"></div></div>
+      <div id="reglas" class="tablero"><h3>📜 REGLAS</h3><ol id="lista-reglas"><li class="nada">Comenta «En esta fiesta…»</li></ol></div>
     </div>
-  </header>
+    <div id="suelo"><div class="alfombra"></div></div>
+    <div id="gentio"></div>
+    <div id="publico"></div>
+    <svg id="cuerda" viewBox="0 0 340 160" width="340" height="160">
+      <path id="cuerda-path" d="M30 40 Q170 120 310 40" />
+      <g class="poste" transform="translate(30,0)"><rect x="-9" y="30" width="18" height="120" rx="6"/><circle cx="0" cy="26" r="16"/><ellipse cx="0" cy="152" rx="34" ry="9"/></g>
+      <g class="poste" transform="translate(310,0)"><rect x="-9" y="30" width="18" height="120" rx="6"/><circle cx="0" cy="26" r="16"/><ellipse cx="0" cy="152" rx="34" ry="9"/></g>
+    </svg>
+    <div id="invitado"></div>
+    <div id="portero"></div>
+  </div>
+
+  <!-- Arriba: meta de regalos y números -->
   <div id="meta"><div id="meta-relleno"></div><div id="meta-texto">🎁 0 / 50 → 🕺 EL PORTERO BAILA</div></div>
-  <div id="rey" class="vacio">
-    <div class="rey-foto"><img id="rey-img" alt="" referrerpolicy="no-referrer"><span id="rey-ini">👑</span></div>
-    <div class="rey-txt"><small>REY DEL LIVE</small><b id="rey-nombre">Manda un regalo y sé el rey</b></div>
-    <div id="rey-monedas"></div>
+  <div id="numeros">
+    <span>👀 <b id="viendo">0</b></span><span>🎉 <b id="adentro">0</b></span><span hidden>🚫 <b id="rebotados">0</b></span>
+    <div class="barra"><div id="energia"></div></div>
   </div>
 
   <!-- Tarjeta de solicitud -->
@@ -42,33 +49,29 @@
     <div class="cuerpo">
       <div class="avatar"><img id="t-foto" alt="" referrerpolicy="no-referrer"><span id="t-inicial"></span></div>
       <div class="datos">
+        <small>INVITADO</small>
         <div class="linea1"><span id="t-nombre">—</span><span id="t-pase" class="pase"></span></div>
+        <small>RAZÓN PARA ENTRAR</small>
         <div id="t-motivo">—</div>
+        <small>PERSONAJE</small>
+        <div id="t-rol">Revisando…</div>
       </div>
     </div>
     <div id="sello"></div>
-    <div class="espera"><b>🚪 PUERTA ABIERTA</b><span>Comenta y haz fila 👇</span></div>
+    <div class="espera"><b>¿TE DEJO ENTRAR?</b><span>💬 Comenta por qué y haz fila</span></div>
   </section>
 
-  <!-- Pared del club -->
-  <div id="pared">
-    <div id="neon"><span class="n1">FIESTA</span><span class="n2">★ PRIVADA ★</span></div>
-    <div id="puerta"><div class="luz-adentro"><div class="bailan"></div></div><div class="hoja izq"></div><div class="hoja der"></div></div>
-    <div id="reglas" class="tablero"><h3>📜 REGLAS</h3><ol id="lista-reglas"><li class="nada">Comenta «En esta fiesta…»</li></ol></div>
-  </div>
-
-  <div id="suelo"><div class="alfombra"></div></div>
-
-  <!-- Cuerda -->
-  <svg id="cuerda" viewBox="0 0 340 160" width="340" height="160">
-    <path id="cuerda-path" d="M30 40 Q170 120 310 40" />
-    <g class="poste" transform="translate(30,0)"><rect x="-9" y="30" width="18" height="120" rx="6"/><circle cx="0" cy="26" r="16"/><ellipse cx="0" cy="152" rx="34" ry="9"/></g>
-    <g class="poste" transform="translate(310,0)"><rect x="-9" y="30" width="18" height="120" rx="6"/><circle cx="0" cy="26" r="16"/><ellipse cx="0" cy="152" rx="34" ry="9"/></g>
-  </svg>
-
-  <div id="invitado"></div>
-  <div id="portero"></div>
-  <div id="respuesta"><div id="r-texto"></div></div>
+  <!-- Leyenda de regalos (pequeña, como en los juegos que funcionan) -->
+  <aside id="leyenda">
+    <div class="nivel" id="nivel1"><div class="ico">🌹</div><div class="txt"><b class="que">Salta la fila</b><span class="mon">🪙 1</span><span class="nom" hidden>Rosa</span></div></div>
+    <div class="nivel" id="nivel30"><div class="ico">🍩</div><div class="txt"><b class="que">Entra estrella</b><span class="mon">🪙 30</span><span class="nom" hidden>Rosquilla</span></div></div>
+    <div class="nivel" id="nivel100"><div class="ico">🎮</div><div class="txt"><b class="que">Fiesta total</b><span class="mon">🪙 100</span><span class="nom" hidden>Control Retro</span></div></div>
+    <div id="rey" class="vacio">
+      <div class="rey-foto"><img id="rey-img" alt="" referrerpolicy="no-referrer"><span id="rey-ini">👑</span></div>
+      <div class="rey-txt"><small>REY DEL LIVE</small><b id="rey-nombre">—</b></div>
+      <div id="rey-monedas"></div>
+    </div>
+  </aside>
 
   <!-- Adentro -->
   <div id="salon">
@@ -84,15 +87,18 @@
     <div class="ayuda">💬 <b>baila · salta · gira · beso · fuego</b></div>
   </div>
 
-  <!-- La calle: todos los que están viendo el live -->
-  <div id="publico"></div>
-  <div id="publico-mas"></div>
+  <!-- Pase VIP que sale al aprobar -->
+  <div id="pase-vip">
+    <div class="pv-cab">🎟️ PASE · FIESTA PRIVADA</div>
+    <div class="pv-cuerpo">
+      <div class="avatar"><img id="pv-foto" alt="" referrerpolicy="no-referrer"><span id="pv-inicial"></span></div>
+      <div class="pv-datos"><small>INVITADO</small><b id="pv-nombre"></b><small>PERSONAJE</small><b id="pv-rol"></b><small id="pv-num"></small></div>
+    </div>
+    <div class="pv-sello">ADENTRO</div>
+  </div>
 
-  <footer id="regalos">
-    <div class="nivel" id="nivel1"><div class="ico">🌹</div><div class="linea"><b class="nom">Rosa</b><span class="mon">🪙 1</span></div><span class="que">⚡ Pase VIP</span></div>
-    <div class="nivel" id="nivel30"><div class="ico">🍩</div><div class="linea"><b class="nom">Rosquilla</b><span class="mon">🪙 30</span></div><span class="que">⭐ Estrella</span></div>
-    <div class="nivel" id="nivel100"><div class="ico">🎮</div><div class="linea"><b class="nom">Control Retro</b><span class="mon">🪙 100</span></div><span class="que">👑 Dueño</span></div>
-  </footer>
+  <!-- Subtítulos de lo que dice el portero -->
+  <div id="respuesta"><div id="r-texto"></div></div>
 
   <div id="efectos"></div>
   <div id="lasers"></div>

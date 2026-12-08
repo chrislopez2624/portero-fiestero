@@ -9,6 +9,19 @@
   const portero = $('#portero');
   const tarjeta = $('#tarjeta');
   const espera = ms => new Promise(r => setTimeout(r, ms));
+  const mundo = $('#mundo');
+  // ---------- Cámara: acerca la escena al portero o al invitado ----------
+  function camara(cx, cy, s, sx = 540, sy = 900) {
+    const lim = (v, a, b) => Math.max(a, Math.min(b, v));
+    const tx = lim(sx - cx * s, 1080 - 1080 * s, 0), ty = lim(sy - cy * s, 1920 - 1920 * s, 0);
+    mundo.style.transform = s === 1 ? '' : `translate(${tx.toFixed(0)}px, ${ty.toFixed(0)}px) scale(${s})`;
+  }
+  const CAM = {
+    general: () => camara(540, 960, 1),
+    portero: () => camara(850, 990, 1.7, 560, 860),
+    invitado: () => camara(525, 1100, 1.45, 540, 900),
+    puerta: () => camara(540, 1010, 1.25, 540, 900),
+  };
   const azarDe = a => a[Math.floor(Math.random() * a.length)];
 
   // ---------- Escala 1080x1920 a cualquier pantalla ----------
@@ -99,7 +112,7 @@
       <rect x="160" y="88" width="42" height="10" fill="#3a2214" transform="rotate(-8 181 93)"/>
       <rect x="92" y="102" width="116" height="30" fill="#0b0b10"/>
       <rect x="100" y="107" width="26" height="6" fill="#5ef2ff88"/><rect x="166" y="107" width="26" height="6" fill="#5ef2ff88"/>
-      <rect x="124" y="150" width="52" height="7" fill="#3a2214"/>
+      <rect class="boca" x="124" y="148" width="52" height="8" fill="#3a2214"/>
       <rect x="214" y="104" width="12" height="20" fill="#111"/>
       <path d="M220 124 q10 30 -4 60" fill="none" stroke="#111" stroke-width="5"/>
     </g>
@@ -275,8 +288,8 @@
     if (!vozOn) return Promise.resolve();
     const limpio = texto.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}«»"@_]/gu, ' ').replace(/\s+/g, ' ').trim();
     if (!limpio) return Promise.resolve();
-    hablandoAhora = true; musica.hablando(true);
-    const fin = () => { hablandoAhora = false; musica.hablando(false); };
+    hablandoAhora = true; musica.hablando(true); escena.classList.add('habla');
+    const fin = () => { hablandoAhora = false; musica.hablando(false); escena.classList.remove('habla'); };
     return hablaNatural(limpio, lang).catch(e => console.warn('voz natural falló', e)).then(fin, fin);
   }
 
@@ -299,13 +312,16 @@
     $('#r-texto').textContent = texto;
     r.className = ''; void r.offsetWidth; r.className = 'ver ' + clase;
     clearTimeout(timerGlobo);
+    if (!vozOn) { escena.classList.add('habla'); setTimeout(() => { if (!hablandoAhora) escena.classList.remove('habla'); }, Math.min(2600, 60 * texto.length)); }
     if (ms) timerGlobo = setTimeout(() => r.classList.remove('ver'), ms);
   }
   const callar = () => { clearTimeout(timerGlobo); $('#respuesta').classList.remove('ver'); };
 
   // ---------- La calle: todos los que están en el live ----------
   const publico = new Map();      // id -> { usuario, el, vip, llego, llamado }
-  const MAX_VISIBLES = LIGERO ? 10 : 14;
+  const MAX_VISIBLES = 12;
+  // tres filas de gente a la izquierda de la cuerda (de adelante hacia atrás)
+  const FILAS_CALLE = [{ top: 1130, w: 118, h: 214, z: 3 }, { top: 1062, w: 100, h: 181, z: 2 }, { top: 1004, w: 84, h: 152, z: 1 }];
   function enPublico(u, extra = {}) {
     if (!u || estaDentro(u.id) || (actual && actual.usuario.id === u.id)) return;
     let p = publico.get(u.id);
@@ -329,8 +345,10 @@
     const cont = $('#publico');
     lista.forEach((p, i) => {
       if (i >= MAX_VISIBLES) { if (p.el) { p.el.remove(); p.el = null; } return; }
-      const mitad = Math.ceil(MAX_VISIBLES / 2), adelante = i < mitad, k = adelante ? i : i - mitad;
-      const paso = 1040 / mitad;
+      const f = Math.floor(i / 4), k = i % 4, F = FILAS_CALLE[f];
+      const enEsta = Math.min(4, Math.min(lista.length, MAX_VISIBLES) - f * 4);
+      const paso = enEsta > 1 ? (390 - F.w) / (enEsta - 1) : 0;
+      const rr = azar(hash(p.usuario.id));
       if (!p.el) {
         p.el = document.createElement('div');
         p.el.innerHTML = `<div class="fig">${personaSVG(p.usuario.id)}</div><div class="nom"></div><div class="icono"></div>`;
@@ -339,14 +357,27 @@
         if (p.usuario.id === nuevoId) { p.el.classList.add('llega'); setTimeout(() => p.el && p.el.classList.remove('llega'), 700); }
       }
       const fil = enFila.has(p.usuario.id);
-      p.el.className = 'pp bote' + (adelante ? '' : ' atras') + (fil ? ' fila' : '') + (p.vip ? ' vip' : '') + (p.el.classList.contains('llega') ? ' llega' : '');
+      p.el.className = 'pp bote' + (fil ? ' fila' : '') + (p.vip ? ' vip' : '') + (p.el.classList.contains('llega') ? ' llega' : '');
       p.el.querySelector('.nom').textContent = nombreCorto(p.usuario);
+      p.el.querySelector('.nom').style.display = f === 0 || fil || p.vip ? '' : 'none';
       p.el.querySelector('.icono').textContent = p.vip ? '🎁' : fil ? '💬' : '';
-      Object.assign(p.el.style, { left: (adelante ? 14 + k * paso : 14 + paso / 2 + k * paso) + 'px', top: (adelante ? 70 : 0) + 'px', zIndex: adelante ? 2 : 1 });
+      Object.assign(p.el.style, { left: (6 + k * paso + (rr() - .5) * 14).toFixed(0) + 'px', top: (F.top + (rr() - .5) * 10).toFixed(0) + 'px',
+        width: F.w + 'px', height: F.h + 'px', zIndex: F.z });
     });
-    const resto = lista.length - MAX_VISIBLES;
-    $('#publico-mas').textContent = resto > 0 ? `+${resto}` : '';
   }
+  // Gente de relleno para que siempre se vea lleno
+  (function gentio() {
+    const cont = $('#gentio'), n = LIGERO ? 6 : 10;
+    for (let i = 0; i < n; i++) {
+      const d = document.createElement('div'); d.className = 'npc';
+      const r = azar(hash('npc-calle-' + i));
+      const atras = i % 2;
+      Object.assign(d.style, { left: (r() * 330).toFixed(0) + 'px', top: (atras ? 950 : 975) + (r() * 20).toFixed(0) * 1 + 'px', transform: `scale(${atras ? .86 : 1})` });
+      d.innerHTML = personaSVG('npc-calle-' + i);
+      if (!LIGERO) d.firstElementChild.style.animationDelay = (-r() * 1.4).toFixed(2) + 's';
+      cont.appendChild(d);
+    }
+  })();
   function saltaPublico(id) {
     const p = publico.get(id); if (!p || !p.el) return;
     p.el.classList.remove('salta'); void p.el.offsetWidth; p.el.classList.add('salta');
@@ -394,16 +425,17 @@
     if (!libres.length || Math.random() < 0.4) {
       let i; do { i = Math.floor(Math.random() * INVITAR.length); } while (i === ultimaInvitacion && INVITAR.length > 1);
       ultimaInvitacion = i;
-      portero.className = 'si';
+      portero.className = 'si'; CAM.portero();
       decir(INVITAR[i], '', 5000);
       habla(INVITAR[i], 'es');
       setTimeout(() => { if (!ocupado) portero.className = ''; }, 900);
+      setTimeout(() => { if (!ocupado && !salonVisible) CAM.general(); }, 5000);
       return;
     }
     const p = azarDe(libres); p.llamado = Date.now();
     const texto = azarDe(LLAMADOS)(nombreCorto(p.usuario));
     saltaPublico(p.usuario.id);
-    portero.className = 'si';
+    portero.className = 'si'; CAM.general();
     decir(texto, '', 5500);
     habla(texto.replace(nombreCorto(p.usuario), nombreVoz(p.usuario)), 'es');
     setTimeout(() => { if (!ocupado) portero.className = ''; }, 900);
@@ -446,6 +478,24 @@
   }
   function ponerEspera() { tarjeta.className = 'vacia'; }
 
+  const ROLES = [
+    [/bail|danc|perreo|moonwalk|twerk/i, 'Rey de la Pista'], [/arepa|comida|pizza|food|empanada|tequeñ|hamburg|taco|cena/i, 'Jefe del Buffet'],
+    [/\bdj\b|música|music|canci|playlist/i, 'DJ Invitado'], [/primo|herman|amig|pana|due[ñn]o|owner|know|conozco/i, 'Pana del Dueño'],
+    [/crush|novi|amor|love|besar|cita/i, 'Cupido de la Fiesta'], [/cumple|birthday/i, 'Cumpleañero VIP'], [/mamá|mama|papá|permiso|mom/i, 'Invitado con Permiso'],
+    [/dinero|plata|millonari|rich|money|pag[oa]|real(es)?\b|dólar/i, 'Patrocinador Millonario'], [/perro|gato|dog|cat|mascota/i, 'Entrenador de Mascotas'],
+    [/pueblo|presidente|alcalde|polic|gobierno/i, 'Autoridad del Barrio'], [/cant|sing|karaoke/i, 'Cantante Sorpresa'], [/regalo|gift|🎁/i, 'Invitado con Regalo'],
+    [/llueve|nieva|lluvia|rain|snow/i, 'Meteorólogo Oficial'], [/^\s*(hola|hi|hello|buenas)/i, 'Recién Llegado'], [/fútbol|futbol|messi|ronaldo|gol/i, 'Estrella del Fútbol'],
+    [/juego|gamer|roblox|free ?fire|minecraft|fortnite/i, 'Gamer Legendario'], [/foto|selfie|tiktok|viral/i, 'Influencer de la Pista'],
+  ];
+  const ROLES_AZAR = ['Fiestero Profesional', 'Alma de la Fiesta', 'Experto en Selfies', 'Rey del Karaoke', 'Bailarín Misterioso', 'Animador Oficial',
+    'Invitado Sorpresa', 'Coleccionista de Snacks', 'Guardián del Ponche', 'Maestro del Perreo', 'Detective de Chismes', 'Leyenda del Barrio'];
+  function rolDe(e) {
+    if (e.estrella) return '⭐ Estrella de la Noche';
+    const t = String(e.texto || ''), m = ROLES.find(([re]) => re.test(t));
+    if (m) return m[1];
+    return ROLES_AZAR[hash(e.usuario.id + t) % ROLES_AZAR.length];
+  }
+
   function mostrarTarjeta(e) {
     tarjeta.className = ''; void tarjeta.offsetWidth;
     tarjeta.className = 'entra' + (e.vip ? ' vip' : '') + (e.estrella ? ' estrella' : '');
@@ -459,6 +509,29 @@
     if (e.usuario.foto) img.src = e.usuario.foto; else img.removeAttribute('src');
     $('#t-inicial').textContent = (e.usuario.nombre || '?').trim().charAt(0).toUpperCase();
     const s = $('#sello'); s.className = ''; s.textContent = '';
+    const rol = $('#t-rol'); rol.textContent = 'Revisando…'; rol.className = 'revisando';
+  }
+
+  // ---------- Pase VIP y confeti al aprobar ----------
+  function confeti(n) {
+    const capa = $('#efectos'), colores = ['#ff2d75', '#ffd23f', '#5ef2ff', '#7dff8a', '#b14dff', '#ff8a00', '#ffffff'];
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement('div'); c.className = 'conf';
+      Object.assign(c.style, { left: (Math.random() * 1060) + 'px', background: azarDe(colores), animationDuration: (1500 + Math.random() * 1300) + 'ms',
+        animationDelay: (Math.random() * 300) + 'ms', '--dx': ((Math.random() - .5) * 260).toFixed(0) + 'px', '--rot': (360 + Math.random() * 720).toFixed(0) + 'deg' });
+      c.addEventListener('animationend', () => c.remove());
+      capa.appendChild(c);
+    }
+  }
+  function mostrarPase(e, rol) {
+    const pv = $('#pase-vip'), img = $('#pv-foto');
+    img.onerror = () => img.removeAttribute('src');
+    if (e.usuario.foto) img.src = e.usuario.foto; else img.removeAttribute('src');
+    $('#pv-inicial').textContent = (e.usuario.nombre || '?').trim().charAt(0).toUpperCase();
+    $('#pv-nombre').textContent = nombreDe(e.usuario);
+    $('#pv-rol').textContent = rol;
+    $('#pv-num').textContent = 'N.º ' + String(adentro).padStart(5, '0') + ' · ' + new Date().toLocaleDateString('es', { day: '2-digit', month: 'short' }).toUpperCase();
+    pv.className = ''; void pv.offsetWidth; pv.className = 'ver';
   }
 
   const CUERDA_CERRADA = 'M30 40 Q170 120 310 40', CUERDA_ABIERTA = 'M30 40 Q40 110 60 140';
@@ -468,27 +541,34 @@
     const T = ms => espera(ms * rapido);
     if (salonVisible) { salirSalon(); await espera(650); }
     const dec = Portero.decidir(e);
+    const rol = rolDe(e);
 
     inv.innerHTML = `<div class="g" style="width:100%;height:100%">${personaSVG(e.usuario.id)}</div>`;
     const et = document.createElement('div'); et.className = 'etiqueta'; et.textContent = nombreDe(e.usuario); inv.appendChild(et);
     inv.style.transition = 'none';
-    Object.assign(inv.style, { left: '-260px', top: '1060px', transform: 'none', opacity: '1' });
+    Object.assign(inv.style, { left: '-260px', top: '990px', transform: 'none', opacity: '1' });
     inv.className = 'camina' + (e.vip ? ' vip' : '');
     void inv.offsetWidth; inv.style.transition = '';
-    inv.style.left = '150px';
+    inv.style.left = '420px';
     if (e.estrella) escena.classList.add('estrella-on');
     mostrarTarjeta(e); sonido.pop();
     callar();
+    CAM.general();
 
-    await T(950);
+    await T(650);
+    CAM.invitado();
+    await T(900);
     inv.classList.remove('camina');
+    await T(e.vip ? 300 : 700);
+    CAM.portero();
     portero.className = 'piensa';
-    await T(e.vip ? 700 : 1300);
+    await T(e.vip ? 700 : 1200);
 
     portero.className = dec.aceptado ? 'si' : 'no';
     const s = $('#sello');
     s.textContent = dec.aceptado ? (dec.idioma === 'en' ? 'IN!' : 'PASA') : (dec.idioma === 'en' ? 'NOPE' : 'NO PASA');
     s.className = (dec.aceptado ? 'si' : 'no') + ' ver';
+    const rolEl = $('#t-rol'); rolEl.className = ''; rolEl.textContent = dec.aceptado ? rol : '❌ Rechazado';
     sonido.sello(); setTimeout(() => (dec.aceptado ? sonido.si() : sonido.no()), 150);
     decir(dec.texto, dec.aceptado ? 'si' : 'no');
 
@@ -496,28 +576,34 @@
       adentro++; $('#adentro').textContent = adentro;
       meterDentro(e);
       if (dec.regla) agregarRegla(e);
-      if (dec.efecto) lanzarEfecto(dec.efecto, dec.idioma);
     } else { rebotados++; $('#rebotados').textContent = rebotados; }
 
     await Promise.all([T(1900), Promise.race([habla(dec.texto, dec.idioma), espera(6500)])]);
 
     if (dec.aceptado) {
+      CAM.puerta();
+      confeti(LIGERO ? 16 : 36);
+      mostrarPase(e, rol);
+      if (dec.efecto) lanzarEfecto(dec.efecto, dec.idioma);
       $('#cuerda-path').setAttribute('d', CUERDA_ABIERTA);
       $('#puerta').classList.add('abierta');
+      await T(700);
       inv.className = 'camina' + (e.vip ? ' vip' : '');
       inv.style.left = '435px';
       await T(800);
-      Object.assign(inv.style, { top: '990px', transform: 'scale(.6)', opacity: '0' });
-      await T(900);
+      Object.assign(inv.style, { top: '900px', transform: 'scale(.55)', opacity: '0' });
+      await T(1000);
       $('#puerta').classList.remove('abierta');
       $('#cuerda-path').setAttribute('d', CUERDA_CERRADA);
     } else {
+      CAM.general();
       inv.className = 'camina triste';
       inv.querySelector('.g').style.transform = 'scaleX(-1)';
       inv.style.left = '-320px';
       await T(1000);
-      enPublico(e.usuario);           // vuelve a la calle a intentarlo otra vez
+      enPublico(e.usuario);           // vuelve a la fila a intentarlo otra vez
     }
+    CAM.general();
     portero.className = '';
     callar();
     escena.classList.remove('estrella-on');
@@ -562,14 +648,16 @@
   let ritmo = 0;
   function bailePara(id) { const r = azar(hash(id) + ritmo * 7919); return BAILES[Math.floor(r() * BAILES.length)]; }
 
-  const FILAS = [{ top: 520, escala: .8 }, { top: 390, escala: .62 }, { top: 290, escala: .5 }];
+  const FILAS = [{ top: 400, escala: .8 }, { top: 285, escala: .62 }, { top: 200, escala: .5 }];
   function pintarSalon() {
     const cont = $('#bailarines'); cont.innerHTML = ''; elems.clear();
     $('#salon-cuenta').textContent = adentro;
-    if (!dentro.length) { const v = document.createElement('div'); v.className = 'vacio'; v.textContent = 'Nadie ha entrado todavía 😢 ¡Comenta!'; cont.appendChild(v); return; }
     const R = reyDentro();
     let orden = dentro.slice();
     if (R) { orden = orden.filter(x => x !== R); orden.splice(Math.min(2, orden.length), 0, R); }
+    // relleno: la pista nunca se ve vacía
+    const MIN = LIGERO ? 8 : 11;
+    for (let k = 0; orden.length < MIN; k++) orden.push({ usuario: { id: 'npc-baile-' + k, nombre: '' }, npc: true });
     const bpm = musica.estilo ? musica.estilo.bpm : 124;
     [orden.slice(0, 5), orden.slice(5, 10), orden.slice(10, 15)].forEach((lista, f) => {
       const { top, escala } = FILAS[f];
@@ -585,7 +673,7 @@
         const esRey = x === R;
         if (esRey) { const fo = document.createElement('div'); fo.className = 'foco'; fo.style.left = (left + ancho / 2 - 160) + 'px'; cont.appendChild(fo); }
         const b = document.createElement('div');
-        b.className = 'bailarin' + (x.vip ? ' vip' : '') + (esRey ? ' rey' : '') + (x.usuario.id === nuevoId ? ' nuevo' : '');
+        b.className = 'bailarin' + (x.npc ? ' npc' : '') + (x.vip ? ' vip' : '') + (esRey ? ' rey' : '') + (x.usuario.id === nuevoId ? ' nuevo' : '');
         Object.assign(b.style, { left: left + 'px', top: (top + (rr() - .5) * 24) + 'px', transform: `scale(${escala})`, zIndex: 10 - f + (esRey ? 1 : 0) });
         b.dataset.cx = left + ancho / 2; b.dataset.cy = top + 20; b.dataset.escala = escala;
         const der = document.createElement('div'); der.className = 'deriva';
@@ -597,7 +685,7 @@
         mov.appendChild(cu); der.appendChild(mov);
         const n = document.createElement('div'); n.className = 'nombre'; n.textContent = (esRey ? '👑 ' : '') + nombreDe(x.usuario);
         b.append(n, der); cont.appendChild(b);
-        elems.set(x.usuario.id, b);
+        if (!x.npc) elems.set(x.usuario.id, b);
       });
     });
     nuevoId = null;
@@ -716,7 +804,7 @@
       d.addEventListener('animationend', () => d.remove()); capa.appendChild(d);
     };
     let cada = 300, fn;
-    if (ef.modo === 'caminar') { cada = 1500; fn = () => crear(Math.random() < .5 ? 'caminar' : 'caminar alreves', { top: (1290 + Math.random() * 100) + 'px', fontSize: (70 + Math.random() * 40) + 'px' }, 6000 + Math.random() * 3000); }
+    if (ef.modo === 'caminar') { cada = 1500; fn = () => crear(Math.random() < .5 ? 'caminar' : 'caminar alreves', { top: (1100 + Math.random() * 120) + 'px', fontSize: (70 + Math.random() * 40) + 'px' }, 6000 + Math.random() * 3000); }
     if (ef.modo === 'llover') { cada = LIGERO ? 420 : 260; fn = () => crear('llover', { left: Math.random() * 1040 + 'px', fontSize: (50 + Math.random() * 50) + 'px' }, 3000 + Math.random() * 2000); }
     if (ef.modo === 'lluvia') { cada = LIGERO ? 160 : 70; fn = () => crear('lluvia', { left: Math.random() * 1070 + 'px' }, 1400 + Math.random() * 800); }
     if (ef.modo === 'subir') { cada = LIGERO ? 600 : 380; fn = () => crear('subir', { left: Math.random() * 1000 + 'px', fontSize: (60 + Math.random() * 50) + 'px' }, 5000 + Math.random() * 2500); }
@@ -817,7 +905,10 @@
     const r = ranking.get(u.id) || { usuario: u, monedas: 0 };
     r.monedas += m; r.usuario = u; ranking.set(u.id, r);
     const img = ev.imagen || (listaRegalos.find(g => g.nombre === ev.regalo) || {}).imagen || '';
-    aviso(`${img ? '' : '🎁 '}${nombreDe(u)} mandó ${traducir(ev.regalo || 'un regalo')}${ev.cantidad > 1 ? ' x' + ev.cantidad : ''}`, 'oro', img);
+    const dentroYa = dentro.some(x => x.usuario.id === u.id);
+    aviso(dentroYa ? `${img ? '' : '🎁 '}${nombreDe(u)} mandó ${traducir(ev.regalo || 'un regalo')}${ev.cantidad > 1 ? ' x' + ev.cantidad : ''}`
+      : `⚡ ${nombreDe(u)} se saltó la fila`, 'oro', img);
+    if (m >= 100) setTimeout(() => fiesta(`🎮 ¡${nombreDe(u)} prendió la FIESTA TOTAL!`), 800);
     sonido.vip();
     const nivel = m >= 100 ? '#nivel100' : m >= 30 ? '#nivel30' : '#nivel1';
     const nv = $(nivel); nv.classList.remove('pum'); void nv.offsetWidth; nv.classList.add('pum');

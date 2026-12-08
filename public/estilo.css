@@ -4,91 +4,107 @@ html, body { width: 100%; height: 100%; background: #000; overflow: hidden; font
 #escena { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 0 0; overflow: hidden;
   background: linear-gradient(#0a0420 0%, #1d0a42 30%, #2a0f45 100%); }
 
-/* ---------- Cielo y ciudad ---------- */
+/* Zona segura: arriba (0-215) la tapa la barra de TikTok; abajo (desde ~1290) la tapa el chat.
+   Lo importante vive entre 215 y 1290. */
+
+/* ---------- Mundo (lo que acerca la cámara) ---------- */
+#mundo { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 0 0;
+  transition: transform .9s cubic-bezier(.45,.05,.25,1); will-change: transform; }
 #cielo { position: absolute; inset: 0; }
 .estrellas { position: absolute; inset: 0 0 70% 0; background-image:
-  radial-gradient(2px 2px at 80px 120px, #fff8, transparent), radial-gradient(2px 2px at 300px 60px, #fff6, transparent),
-  radial-gradient(3px 3px at 520px 160px, #fffa, transparent), radial-gradient(2px 2px at 760px 90px, #fff7, transparent),
-  radial-gradient(2px 2px at 980px 180px, #fff8, transparent), radial-gradient(2px 2px at 200px 260px, #fff5, transparent); }
-#ciudad { position: absolute; left: 0; right: 0; top: 400px; height: 170px; opacity: .5;
+  radial-gradient(2px 2px at 80px 420px, #fff8, transparent), radial-gradient(2px 2px at 300px 460px, #fff6, transparent),
+  radial-gradient(3px 3px at 520px 400px, #fffa, transparent), radial-gradient(2px 2px at 760px 450px, #fff7, transparent),
+  radial-gradient(2px 2px at 980px 420px, #fff8, transparent); }
+#ciudad { position: absolute; left: 0; right: 0; top: 420px; height: 170px; opacity: .5;
   background:
     linear-gradient(#12082a, #12082a) 0 50px / 120px 120px no-repeat, linear-gradient(#170a33, #170a33) 110px 10px / 90px 160px no-repeat,
     linear-gradient(#12082a, #12082a) 210px 70px / 140px 100px no-repeat, linear-gradient(#170a33, #170a33) 700px 20px / 110px 150px no-repeat,
     linear-gradient(#12082a, #12082a) 820px 60px / 130px 110px no-repeat, linear-gradient(#170a33, #170a33) 960px 0 / 120px 170px no-repeat; }
 
-/* ---------- Arriba ---------- */
-#titulo { position: absolute; top: 16px; left: 0; right: 0; text-align: center; z-index: 8; }
-#titulo h1 { font-family: 'Bungee', sans-serif; font-size: 74px; line-height: 1; letter-spacing: 2px; text-shadow: 0 6px 0 #6b1d8f; }
-#titulo h1 span { color: #ffe14d; }
-.sub { font-size: 30px; font-weight: 900; margin-top: 6px; }
-.sub i { color: #c7b8ff; font-style: normal; }
-#numeros { display: flex; gap: 12px; justify-content: center; align-items: center; margin-top: 10px; }
-.pill { display: flex; align-items: center; gap: 8px; background: #ffffff1a; border: 2px solid #ffffff2e; border-radius: 40px; padding: 4px 18px; font-size: 28px; font-weight: 900; }
-.pill b { color: #ffe14d; min-width: 22px; }
-.pill .barra { width: 150px; height: 20px; border-radius: 20px; background: #ffffff22; overflow: hidden; }
-#energia { height: 100%; width: 0%; background: linear-gradient(90deg, #ff2d75, #ff8ad8); transition: width .4s; }
-
-#meta { position: absolute; top: 212px; left: 40px; right: 40px; height: 64px; z-index: 8; border-radius: 34px; overflow: hidden;
-  background: #170a2e; border: 4px solid #ffd23f; }
+/* ---------- Arriba: meta y números ---------- */
+#meta { position: absolute; top: 222px; left: 24px; width: 700px; height: 54px; z-index: 8; border-radius: 30px; overflow: hidden;
+  background: #170a2ee6; border: 4px solid #ffd23f; }
 #meta-relleno { position: absolute; inset: 0 auto 0 0; width: 0%; background: linear-gradient(90deg, #ff2d75, #ff8a00, #ffd23f); transition: width .6s cubic-bezier(.2,.9,.3,1); }
-#meta-texto { position: absolute; inset: 0; display: grid; place-items: center; font-family: 'Bungee'; font-size: 29px; letter-spacing: 1px;
+#meta-texto { position: absolute; inset: 0; display: grid; place-items: center; font-family: 'Bungee'; font-size: 25px; letter-spacing: 1px;
   text-shadow: 0 2px 0 #000, 0 0 6px #000; white-space: nowrap; }
 #meta.lleno { animation: meta-pum .5s ease 3; }
 @keyframes meta-pum { 50% { transform: scale(1.05); } }
+#numeros { position: absolute; top: 222px; left: 740px; width: 316px; height: 54px; z-index: 8; display: flex; align-items: center; gap: 12px;
+  padding: 0 14px; border-radius: 30px; background: #000a; font-size: 26px; font-weight: 900; }
+#numeros b { color: #ffe14d; }
+#numeros .barra { flex: 1; height: 16px; border-radius: 10px; background: #ffffff22; overflow: hidden; }
+#energia { height: 100%; width: 0%; background: linear-gradient(90deg, #ff2d75, #ff8ad8); transition: width .4s; }
 
-#rey { position: absolute; top: 288px; left: 150px; right: 150px; height: 62px; z-index: 8; display: flex; align-items: center; gap: 12px;
-  padding: 0 18px 0 6px; border-radius: 34px; background: linear-gradient(90deg, #ffb300, #ffe14d); color: #3a2200; }
-#rey.vacio { background: #ffffff14; color: #ffe14d; border: 2px dashed #ffe14d88; }
-.rey-foto { width: 52px; height: 52px; border-radius: 50%; background: #3a2200; display: grid; place-items: center; overflow: hidden; position: relative; flex: none; font-size: 30px; }
-.rey-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.rey-foto img:not([src]) { display: none; }
-.rey-txt { flex: 1; min-width: 0; line-height: 1; }
-.rey-txt small { display: block; font-family: 'Bungee'; font-size: 16px; letter-spacing: 2px; opacity: .8; }
-.rey-txt b { display: block; font-size: 28px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#rey-monedas { font-size: 28px; font-weight: 900; white-space: nowrap; }
-#rey.nuevo { animation: meta-pum .45s ease 3; }
-
-/* ---------- Tarjeta ---------- */
-#tarjeta { position: absolute; top: 364px; left: 60px; width: 960px; height: 178px; z-index: 7;
-  background: #fff8ea; color: #2a1640; border-radius: 26px; box-shadow: 0 10px 0 #00000055;
+/* ---------- Tarjeta (como una solicitud de entrada) ---------- */
+#tarjeta { position: absolute; top: 290px; left: 24px; width: 700px; height: 270px; z-index: 7;
+  background: #fff8ea; color: #2a1640; border-radius: 24px; box-shadow: 0 8px 0 #00000066;
   transition: transform .45s cubic-bezier(.2,1.4,.4,1), opacity .3s; overflow: hidden; }
-#tarjeta .cuerpo { display: flex; gap: 22px; padding: 18px 26px; align-items: center; height: 100%; }
-.avatar { width: 136px; height: 136px; border-radius: 50%; flex: none; position: relative; overflow: hidden;
-  background: #6a5acd; border: 6px solid #2a1640; display: grid; place-items: center; }
+#tarjeta .cuerpo { display: flex; gap: 18px; padding: 16px 20px; align-items: center; height: 100%; }
+.avatar { width: 130px; height: 130px; border-radius: 22px; flex: none; position: relative; overflow: hidden;
+  background: #6a5acd; border: 5px solid #2a1640; display: grid; place-items: center; }
 .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .avatar img:not([src]), .avatar img[src=""] { display: none; }
-#t-inicial { font-family: 'Bungee'; font-size: 64px; color: #fff; }
-.datos { min-width: 0; flex: 1; }
-.linea1 { display: flex; align-items: center; gap: 12px; }
-#t-nombre { font-family: 'Bungee', sans-serif; font-size: 42px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #6b1d8f; min-width: 0; }
-.pase { flex: none; background: #6a5acd; color: #fff; border-radius: 14px; padding: 2px 14px; font-family: 'Bungee'; font-size: 22px; }
+#t-inicial, #pv-inicial { font-family: 'Bungee'; font-size: 60px; color: #fff; }
+.datos { min-width: 0; flex: 1; line-height: 1.1; }
+.datos small, .pv-datos small { display: block; font-family: 'Bungee'; font-size: 15px; letter-spacing: 2px; color: #a08bb8; margin-top: 6px; }
+.datos small:first-child { margin-top: 0; }
+.linea1 { display: flex; align-items: center; gap: 10px; }
+#t-nombre { font-family: 'Bungee', sans-serif; font-size: 36px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #6b1d8f; min-width: 0; }
+.pase { flex: none; background: #6a5acd; color: #fff; border-radius: 12px; padding: 1px 12px; font-family: 'Bungee'; font-size: 20px; }
 .pase:empty { display: none; }
 #tarjeta.vip .pase { background: linear-gradient(90deg, #ffb300, #ffe14d); color: #3a2200; }
 #tarjeta.estrella .pase { background: linear-gradient(90deg, #ff2d75, #ffb300); }
-#tarjeta.vip { box-shadow: 0 10px 0 #00000055, 0 0 0 8px #ffd23f; }
-#t-motivo { font-size: 34px; font-weight: 800; line-height: 1.15; max-height: 80px; overflow: hidden; margin-top: 4px; }
-#sello { position: absolute; right: 36px; bottom: 22px; font-family: 'Bungee'; font-size: 56px; padding: 4px 20px;
-  border: 8px solid currentColor; border-radius: 18px; transform: rotate(-12deg) scale(2.5); opacity: 0; background: #fff8eaee; }
+#tarjeta.vip { box-shadow: 0 8px 0 #00000066, 0 0 0 7px #ffd23f; }
+#t-motivo { font-size: 30px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#t-rol { font-size: 32px; font-weight: 900; color: #2a1640; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#t-rol.revisando { color: #a08bb8; font-style: italic; }
+#sello { position: absolute; right: 24px; bottom: 26px; font-family: 'Bungee'; font-size: 52px; padding: 2px 18px;
+  border: 7px solid currentColor; border-radius: 16px; transform: rotate(-12deg) scale(2.5); opacity: 0; background: #fff8eaee; }
 #sello.si { color: #17a34a; }
 #sello.no { color: #e11d48; }
 #sello.ver { animation: sello .35s cubic-bezier(.3,1.6,.5,1) forwards; }
 @keyframes sello { to { transform: rotate(-12deg) scale(1); opacity: .97; } }
 #tarjeta .espera { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; text-align: center;
-  font-size: 36px; font-weight: 900; background: #fff8ea; gap: 6px; flex-direction: column; }
-#tarjeta .espera b { font-family: 'Bungee'; color: #6b1d8f; font-size: 48px; }
+  font-size: 34px; font-weight: 900; background: #fff8ea; gap: 8px; flex-direction: column; }
+#tarjeta .espera b { font-family: 'Bungee'; color: #6b1d8f; font-size: 52px; }
 #tarjeta.vacia .espera { display: flex; }
 #tarjeta.entra { animation: tarjeta-entra .45s cubic-bezier(.2,1.4,.4,1); }
 @keyframes tarjeta-entra { from { transform: translateY(-40px) scale(.85); opacity: 0; } }
 
-/* ---------- Pared, puerta, neón ---------- */
-#pared { position: absolute; top: 560px; left: 0; width: 1080px; height: 720px; background-color: #3b1a33;
+/* ---------- Leyenda de regalos + rey ---------- */
+#leyenda { position: absolute; top: 290px; left: 740px; width: 316px; height: 270px; z-index: 7; background: #120822d9;
+  border: 3px solid #ffffff26; border-radius: 22px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.nivel { display: flex; align-items: center; gap: 10px; height: 58px; border-radius: 14px; padding: 0 4px; }
+.nivel .ico { width: 58px; height: 58px; flex: none; display: grid; place-items: center; font-size: 46px; }
+.nivel .ico img { width: 58px; height: 58px; object-fit: contain; }
+.nivel .txt { min-width: 0; line-height: 1.05; }
+.nivel .que { display: block; font-size: 25px; font-weight: 900; white-space: nowrap; }
+.nivel .mon { font-size: 19px; font-weight: 900; color: #ffd23f; }
+.nivel.pum { animation: nivel-pum .4s ease 3; }
+@keyframes nivel-pum { 50% { transform: scale(1.08); background: #ffd23f44; } }
+#rey { margin-top: auto; display: flex; align-items: center; gap: 8px; height: 62px; padding: 0 10px 0 5px; border-radius: 16px;
+  background: linear-gradient(90deg, #ffb300, #ffe14d); color: #3a2200; }
+#rey.vacio { background: #ffffff12; color: #ffe14d; }
+#rey.vacio #rey-nombre::after { content: 'Regala y sé el rey'; font-size: 20px; }
+#rey.vacio #rey-nombre { font-size: 0; }
+.rey-foto { width: 48px; height: 48px; border-radius: 50%; background: #3a2200; display: grid; place-items: center; overflow: hidden; position: relative; flex: none; font-size: 28px; }
+.rey-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.rey-foto img:not([src]) { display: none; }
+.rey-txt { flex: 1; min-width: 0; line-height: 1; }
+.rey-txt small { display: block; font-family: 'Bungee'; font-size: 13px; letter-spacing: 1px; opacity: .8; }
+.rey-txt b { display: block; font-size: 24px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#rey-monedas { font-size: 20px; font-weight: 900; white-space: nowrap; }
+#rey.nuevo { animation: meta-pum .45s ease 3; }
+
+/* ---------- Pared, puerta, neón (dentro del mundo) ---------- */
+#pared { position: absolute; top: 590px; left: 0; width: 1080px; height: 620px; background-color: #3b1a33;
   background-image: linear-gradient(#00000055 4px, transparent 4px), linear-gradient(90deg, #00000044 4px, transparent 4px), linear-gradient(90deg, #00000044 4px, transparent 4px);
   background-size: 100% 50px, 120px 100px, 120px 100px; background-position: 0 0, 0 0, 60px 50px; }
 #pared::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#000a, transparent 20%, transparent 80%, #0006); }
-#neon { position: absolute; left: 0; right: 0; top: 70px; text-align: center; z-index: 1; }
+#neon { position: absolute; left: 0; right: 0; top: 24px; text-align: center; z-index: 1; }
 #neon .n1 { display: block; font-family: 'Bungee'; font-size: 84px; color: #ff5ad1; letter-spacing: 4px; text-shadow: 0 0 10px #ff5ad1, 0 0 34px #ff00b3; }
 #neon .n2 { display: block; font-family: 'Bungee'; font-size: 30px; color: #5ef2ff; text-shadow: 0 0 12px #00c8ff; }
-#puerta { position: absolute; left: 395px; top: 260px; width: 290px; height: 460px; border-radius: 20px 20px 0 0; z-index: 1;
+#puerta { position: absolute; left: 395px; top: 190px; width: 290px; height: 430px; border-radius: 20px 20px 0 0; z-index: 1;
   background: #1a0d14; border: 14px solid #1b1b1f; border-bottom: none; overflow: hidden; box-shadow: 0 0 0 6px #d4a017; }
 .luz-adentro { position: absolute; inset: 0; background: linear-gradient(160deg, #ff2d75, #7b2ff7 50%, #00d1ff); }
 .bailan { position: absolute; left: 0; right: 0; bottom: 0; height: 200px; animation: bailan .5s ease-in-out infinite alternate;
@@ -105,40 +121,40 @@ html, body { width: 100%; height: 100%; background: #000; overflow: hidden; font
 #puerta.abierta .hoja.izq { transform: perspective(600px) rotateY(75deg); }
 #puerta.abierta .hoja.der { transform: perspective(600px) rotateY(-75deg); }
 
-.tablero { position: absolute; background: #1a0f24ee; border: 4px solid #ffffff2a; border-radius: 22px; padding: 12px 18px; z-index: 1; }
-.tablero h3 { font-family: 'Bungee'; font-size: 26px; color: #ffe14d; margin-bottom: 6px; }
+.tablero { position: absolute; background: #1a0f24ee; border: 4px solid #ffffff2a; border-radius: 22px; padding: 10px 16px; z-index: 1; }
+.tablero h3 { font-family: 'Bungee'; font-size: 24px; color: #ffe14d; margin-bottom: 4px; }
 .tablero ol { list-style: none; }
-.tablero li { font-size: 23px; font-weight: 800; line-height: 1.15; padding: 6px 0; border-top: 2px dashed #ffffff22; }
+.tablero li { font-size: 22px; font-weight: 800; line-height: 1.15; padding: 5px 0; border-top: 2px dashed #ffffff22; }
 .tablero li:first-child { border-top: none; }
 .tablero li.nada { color: #b9a7d6; }
-.tablero li small { display: block; color: #c7b8ff; font-size: 18px; }
+.tablero li small { display: block; color: #c7b8ff; font-size: 17px; }
 .tablero li.nueva { animation: nueva 1.2s ease; }
 @keyframes nueva { 0% { background: #ffe14d66; transform: scale(1.08); } 100% { background: transparent; } }
-#reglas { left: 22px; top: 230px; width: 340px; max-height: 210px; overflow: hidden; }
+#reglas { left: 22px; top: 190px; width: 330px; max-height: 200px; overflow: hidden; }
 
 /* ---------- Suelo ---------- */
-#suelo { position: absolute; top: 1280px; left: 0; width: 1080px; height: 440px; background: linear-gradient(#2b2b36, #14141b); }
+#suelo { position: absolute; top: 1210px; left: 0; width: 1080px; height: 710px; background: linear-gradient(#2b2b36, #14141b); }
 #suelo::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 10px; background: #44445a; }
-.alfombra { position: absolute; top: 0; left: 400px; width: 280px; height: 170px; background: linear-gradient(#c3123f, #7d0a28);
+.alfombra { position: absolute; top: 0; left: 400px; width: 280px; height: 220px; background: linear-gradient(#c3123f, #7d0a28);
   clip-path: polygon(8% 0, 92% 0, 104% 100%, -4% 100%); }
 #escena.estrella-on .alfombra { filter: brightness(1.5) saturate(1.3); }
-#cuerda { position: absolute; left: 370px; top: 1262px; z-index: 3; overflow: visible; }
+#cuerda { position: absolute; left: 370px; top: 1196px; z-index: 6; overflow: visible; }
 #cuerda path { fill: none; stroke: #c3123f; stroke-width: 14; stroke-linecap: round; }
 #cuerda .poste rect, #cuerda .poste circle { fill: #e0b02a; stroke: #8a6400; stroke-width: 3; }
 #cuerda .poste ellipse { fill: #00000066; }
 
 /* ---------- Personajes ---------- */
-#invitado { position: absolute; left: -260px; top: 1060px; width: 210px; height: 380px; z-index: 4;
+#invitado { position: absolute; left: -260px; top: 990px; width: 210px; height: 380px; z-index: 7;
   transition: left .9s ease, top .9s ease, transform .9s ease, opacity .9s ease; }
 #invitado.camina svg { animation: camina .3s ease-in-out infinite alternate; }
 @keyframes camina { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-12px) rotate(3deg); } }
 #invitado.triste svg { opacity: .8; }
 #invitado .etiqueta { position: absolute; left: 50%; top: -50px; transform: translateX(-50%); white-space: nowrap; max-width: 330px;
-  overflow: hidden; text-overflow: ellipsis; background: #000c; border-radius: 14px; padding: 4px 14px; font-size: 26px; font-weight: 900; }
-#invitado.vip .etiqueta { background: linear-gradient(90deg, #ffb300, #ffe14d); color: #3a2200; }
+  overflow: hidden; text-overflow: ellipsis; background: #000c; border: 3px solid #5ef2ff; border-radius: 24px; padding: 2px 16px; font-size: 26px; font-weight: 900; }
+#invitado.vip .etiqueta { background: linear-gradient(90deg, #ffb300, #ffe14d); color: #3a2200; border-color: #fff; }
 #invitado svg, #portero svg { width: 100%; height: 100%; overflow: visible; }
 
-#portero { position: absolute; left: 735px; top: 880px; width: 300px; height: 560px; z-index: 4; transform-origin: 50% 100%; }
+#portero { position: absolute; left: 640px; top: 820px; width: 420px; height: 784px; z-index: 8; transform-origin: 50% 100%; }
 #portero.si svg .cabeza { animation: asiente .35s ease-in-out 2; transform-origin: 150px 140px; }
 #portero.no svg .cabeza { animation: niega .22s ease-in-out 3; transform-origin: 150px 140px; }
 #portero.piensa svg .cabeza { animation: piensa 1.2s ease-in-out infinite; transform-origin: 150px 140px; }
@@ -147,27 +163,31 @@ html, body { width: 100%; height: 100%; background: #000; overflow: hidden; font
 @keyframes piensa { 50% { transform: rotate(-6deg) translateY(-4px); } }
 #portero .burbuja-piensa { opacity: 0; transition: opacity .2s; }
 #portero.piensa .burbuja-piensa { opacity: 1; }
+#portero .boca { transform-box: fill-box; transform-origin: 50% 0; }
+#escena.habla #portero .boca { animation: boca .16s ease-in-out infinite alternate; }
+@keyframes boca { to { transform: scaleY(3.2); } }
 #portero.baila svg { animation: p-baila .38s ease-in-out infinite alternate; transform-origin: 50% 100%; }
 @keyframes p-baila { from { transform: rotate(-7deg) translateX(-10px); } to { transform: rotate(7deg) translateX(10px) translateY(-26px); } }
 
-/* Globo del portero (cómic) */
-#respuesta { position: absolute; left: 560px; right: 24px; bottom: 1050px; z-index: 9; background: #fff; color: #1d1030;
-  border-radius: 28px; padding: 14px 22px; box-shadow: 0 8px 0 #0006; opacity: 0; transform: scale(.6); transform-origin: 75% 100%;
-  transition: opacity .2s, transform .3s cubic-bezier(.3,1.6,.5,1); }
-#respuesta::after { content: ''; position: absolute; left: 70%; bottom: -26px; border: 16px solid transparent; border-top: 26px solid #fff; border-bottom: 0; }
+/* Subtítulos grandes de lo que dice el portero (justo encima del chat de TikTok) */
+#respuesta { position: absolute; left: 30px; right: 30px; top: 1110px; height: 180px; z-index: 12; display: flex; align-items: center; justify-content: center;
+  pointer-events: none; opacity: 0; transform: translateY(16px); transition: opacity .2s, transform .25s ease; }
 #respuesta.ver { opacity: 1; transform: none; }
-#respuesta.si { background: #dcffe6; } #respuesta.si::after { border-top-color: #dcffe6; }
-#respuesta.no { background: #ffe1e6; } #respuesta.no::after { border-top-color: #ffe1e6; }
-#r-texto { font-size: 33px; font-weight: 900; line-height: 1.13; text-align: center; }
+#r-texto { font-family: 'Nunito'; font-size: 50px; font-weight: 900; line-height: 1.08; text-align: center; color: #fff;
+  -webkit-text-stroke: 9px #000; paint-order: stroke fill; text-shadow: 0 5px 0 #000; }
+#respuesta.si #r-texto { color: #b6ffcb; }
+#respuesta.no #r-texto { color: #ffc2cc; }
 
-/* ---------- La calle: público ---------- */
-#publico { position: absolute; left: 0; top: 1430px; width: 1080px; height: 280px; z-index: 5; }
-.pp { position: absolute; width: 105px; height: 190px; transition: left .7s ease, top .7s ease, opacity .5s; }
-.pp.atras { width: 88px; height: 160px; }
+/* ---------- La calle: la fila llena de gente ---------- */
+#gentio { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; z-index: 4; pointer-events: none; }
+.npc { position: absolute; width: 74px; height: 134px; opacity: .55; }
+.npc svg { width: 100%; height: 100%; display: block; transform-origin: 50% 100%; animation: pp-bote 1.4s ease-in-out infinite alternate; }
+#publico { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; z-index: 5; pointer-events: none; }
+.pp { position: absolute; transition: left .7s ease, top .7s ease, opacity .5s; }
 .pp .fig { width: 100%; height: 100%; transform-origin: 50% 100%; }
 .pp .fig svg { width: 100%; height: 100%; display: block; }
-.pp .nom { position: absolute; left: 50%; bottom: calc(100% - 4px); transform: translateX(-50%); max-width: 150px; white-space: nowrap; overflow: hidden;
-  text-overflow: ellipsis; background: #000b; border-radius: 10px; padding: 1px 9px; font-size: 20px; font-weight: 900; }
+.pp .nom { position: absolute; left: 50%; bottom: calc(100% - 6px); transform: translateX(-50%); max-width: 170px; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; background: #000b; border-radius: 10px; padding: 1px 9px; font-size: 21px; font-weight: 900; }
 .pp.fila .nom { background: #5ef2ff; color: #062030; }
 .pp.vip .nom { background: linear-gradient(90deg, #ffb300, #ffe14d); color: #3a2200; }
 .pp .icono { position: absolute; right: -10px; top: 6px; font-size: 30px; }
@@ -177,25 +197,30 @@ html, body { width: 100%; height: 100%; background: #000; overflow: hidden; font
 @keyframes pp-salta { to { transform: translateY(-40px) scaleY(1.05); } }
 .pp.bote .fig { animation: pp-bote 1.6s ease-in-out infinite alternate; }
 @keyframes pp-bote { to { transform: translateY(-6px) rotate(2deg); } }
-#publico-mas { position: absolute; right: 18px; top: 1430px; z-index: 6; font-family: 'Bungee'; font-size: 28px; background: #000a; border-radius: 20px; padding: 2px 14px; }
-#publico-mas:empty { display: none; }
 
-/* ---------- Regalos ---------- */
-#regalos { position: absolute; bottom: 10px; left: 18px; right: 18px; display: flex; gap: 12px; z-index: 9; }
-.nivel { flex: 1; background: linear-gradient(#3b1466, #24093f); border: 4px solid #ffd23f88; border-radius: 26px; padding: 2px 6px 8px;
-  text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.nivel .ico { width: 140px; height: 140px; display: grid; place-items: center; font-size: 110px; }
-.nivel .ico img { width: 140px; height: 140px; object-fit: contain; }
-.nivel .linea { display: flex; gap: 10px; align-items: baseline; justify-content: center; max-width: 100%; }
-.nivel .nom { font-size: 27px; line-height: 1.1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nivel .mon { font-size: 27px; white-space: nowrap; font-weight: 900; color: #ffd23f; }
-.nivel .que { font-size: 24px; font-weight: 900; background: #ffffff1f; border-radius: 12px; padding: 2px 10px; white-space: nowrap; }
-.nivel.pum { animation: meta-pum .4s ease 2; }
+/* ---------- Pase VIP ---------- */
+#pase-vip { position: absolute; left: 200px; top: 640px; width: 680px; height: 400px; z-index: 13; border-radius: 26px; overflow: hidden;
+  background: linear-gradient(135deg, #fff8ea, #ffe9f6); color: #2a1640; border: 6px solid #ffd23f; box-shadow: 0 14px 0 #0008;
+  opacity: 0; transform: translateY(700px) rotate(12deg); pointer-events: none; }
+#pase-vip.ver { animation: pase-entra 2.6s cubic-bezier(.2,1.2,.4,1) forwards; }
+@keyframes pase-entra { 0% { opacity: 1; transform: translateY(700px) rotate(12deg); } 22% { transform: translateY(0) rotate(-4deg); } 80% { opacity: 1; transform: translateY(0) rotate(-4deg); }
+  100% { opacity: 0; transform: translateY(-120px) rotate(-4deg) scale(.7); } }
+.pv-cab { background: linear-gradient(90deg, #6b1d8f, #ff2d75); color: #fff; font-family: 'Bungee'; font-size: 30px; padding: 12px 24px; letter-spacing: 1px; }
+.pv-cuerpo { display: flex; gap: 22px; padding: 22px 24px; align-items: center; }
+.pv-cuerpo .avatar { width: 170px; height: 200px; }
+.pv-datos { min-width: 0; flex: 1; }
+.pv-datos b { display: block; font-size: 38px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #6b1d8f; }
+#pv-rol { color: #2a1640; font-size: 34px; }
+#pv-num { margin-top: 10px !important; color: #6a5acd !important; }
+.pv-sello { position: absolute; right: 24px; bottom: 22px; font-family: 'Bungee'; font-size: 40px; color: #17a34a; border: 6px solid #17a34a;
+  border-radius: 14px; padding: 0 14px; transform: rotate(-12deg); opacity: .9; }
+.conf { position: absolute; top: 560px; width: 18px; height: 26px; border-radius: 3px; will-change: transform; animation: conf-cae linear forwards; }
+@keyframes conf-cae { to { transform: translate(var(--dx), 900px) rotate(var(--rot)); opacity: .2; } }
 
 /* ---------- Efectos ---------- */
 #efectos { position: absolute; inset: 0; pointer-events: none; z-index: 10; overflow: hidden; }
 .fx { position: absolute; font-size: 80px; will-change: transform; }
-.fx.caminar { top: 1330px; animation: fx-caminar linear forwards; }
+.fx.caminar { top: 1150px; animation: fx-caminar linear forwards; }
 @keyframes fx-caminar { from { transform: translateX(-150px) scaleX(-1); } to { transform: translateX(1250px) scaleX(-1); } }
 .fx.caminar.alreves { animation-name: fx-caminar-inv; }
 @keyframes fx-caminar-inv { from { transform: translateX(1250px); } to { transform: translateX(-150px); } }
@@ -214,7 +239,7 @@ html, body { width: 100%; height: 100%; background: #000; overflow: hidden; font
 #escena.fiesta #lasers { opacity: 1; }
 
 /* ---------- Avisos ---------- */
-#avisos { position: absolute; top: 570px; left: 0; right: 0; z-index: 11; display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; }
+#avisos { position: absolute; top: 580px; left: 0; right: 0; z-index: 11; display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; }
 .aviso { background: #000d; border: 3px solid #5ef2ff; border-radius: 30px; padding: 8px 24px; font-size: 30px; font-weight: 900;
   animation: aviso 3.2s ease forwards; max-width: 940px; text-align: center; }
 .aviso.oro { border-color: #ffd23f; background: linear-gradient(90deg, #3a2200ee, #6b4400ee); font-size: 36px; }
@@ -239,17 +264,17 @@ html, body { width: 100%; height: 100%; background: #000; overflow: hidden; font
 .pase img { width: 28px; height: 28px; object-fit: contain; vertical-align: middle; margin-right: 4px; }
 
 /* ---------- Adentro: la pista ---------- */
-#salon { position: absolute; top: 560px; left: 0; width: 1080px; height: 870px; z-index: 6; overflow: hidden; pointer-events: none;
+#salon { position: absolute; top: 570px; left: 0; width: 1080px; height: 1350px; z-index: 6; overflow: hidden; pointer-events: none;
   opacity: 0; transform: scale(1.2); visibility: hidden;
   transition: opacity .6s ease, transform .8s cubic-bezier(.2,.9,.3,1), visibility 0s linear .8s; }
 #salon.ver { opacity: 1; transform: none; visibility: visible; transition: opacity .6s ease, transform .8s cubic-bezier(.2,.9,.3,1), visibility 0s; }
 #salon:not(.ver), #salon:not(.ver) * { animation-play-state: paused !important; }
 #salon .fondo { position: absolute; inset: 0;
   background: radial-gradient(ellipse 60% 40% at 50% 26%, #7b2ff766, transparent 70%), linear-gradient(#0e0220, #2a0845 55%, #12021f); }
-#salon .fondo::after { content: ''; position: absolute; left: 0; right: 0; top: 118px; height: 10px;
+#salon .fondo::after { content: ''; position: absolute; left: 0; right: 0; top: 90px; height: 10px;
   background: repeating-linear-gradient(90deg, #ff2d75 0 40px, #5ef2ff 40px 80px, #ffe14d 80px 120px); opacity: .8; }
 /* piso de baile: cuadros en perspectiva; dos capas de color que se turnan (barato) */
-#salon .pista { position: absolute; left: -260px; right: -260px; bottom: -60px; height: 560px; transform: perspective(700px) rotateX(58deg); transform-origin: 50% 100%;
+#salon .pista { position: absolute; left: -260px; right: -260px; bottom: 430px; height: 560px; transform: perspective(700px) rotateX(58deg); transform-origin: 50% 100%;
   background: repeating-conic-gradient(#1a0733 0 25%, #2c0f52 0 50%) 0 0 / 130px 130px; }
 #salon .pista .luz { position: absolute; inset: 0; mix-blend-mode: screen; }
 #salon .pista .luz.a { background: repeating-conic-gradient(#ff2d75aa 0 25%, transparent 0 50%) 0 0 / 260px 260px; animation: luz-a 1.94s steps(1) infinite; }
@@ -263,15 +288,15 @@ html, body { width: 100%; height: 100%; background: #000; overflow: hidden; font
 .haz.h2 { left: 420px; background: linear-gradient(#5ef2ffcc, transparent 80%); animation: barre 2.6s ease-in-out infinite alternate-reverse; }
 .haz.h3 { left: 780px; background: linear-gradient(#ffe14dcc, transparent 80%); animation: barre 3.6s ease-in-out infinite alternate; }
 @keyframes barre { from { transform: rotate(-28deg); } to { transform: rotate(28deg); } }
-.parlante { position: absolute; top: 150px; width: 120px; height: 200px; border-radius: 14px; background: #15131c; border: 5px solid #2c2838;
+.parlante { position: absolute; top: 110px; width: 120px; height: 200px; border-radius: 14px; background: #15131c; border: 5px solid #2c2838;
   background-image: radial-gradient(circle at 50% 30%, #3a3550 0 26px, #0b0a10 27px 34px, transparent 35px), radial-gradient(circle at 50% 74%, #3a3550 0 38px, #0b0a10 39px 46px, transparent 47px); }
 .parlante.izq { left: 250px; } .parlante.der { right: 250px; }
-#salon .cabina { position: absolute; left: 390px; top: 130px; width: 300px; height: 230px; }
+#salon .cabina { position: absolute; left: 390px; top: 80px; width: 300px; height: 230px; }
 #dj { position: absolute; left: 95px; top: 0; width: 110px; height: 200px; animation: d-bote .45s ease-in-out infinite alternate; }
 #dj svg { width: 100%; height: 100%; }
 #salon .mesa { position: absolute; left: 0; right: 0; bottom: 0; height: 92px; background: linear-gradient(#2b2f3a, #15151c); border: 5px solid #5ef2ff;
   border-radius: 10px; display: grid; place-items: center; font-family: 'Bungee'; font-size: 44px; color: #5ef2ff; text-shadow: 0 0 12px #5ef2ff; }
-#salon .bola { position: absolute; left: 490px; top: 8px; font-size: 96px; animation: fx-bola 1.2s ease-in-out infinite alternate; }
+#salon .bola { position: absolute; left: 490px; top: -30px; font-size: 96px; animation: fx-bola 1.2s ease-in-out infinite alternate; }
 #bailarines { position: absolute; inset: 0; }
 .bailarin { position: absolute; width: 210px; height: 380px; transform-origin: 0 0; }
 .bailarin .deriva { width: 100%; height: 100%; animation: deriva 5s ease-in-out infinite alternate; }
@@ -298,11 +323,11 @@ html, body { width: 100%; height: 100%; background: #000; overflow: hidden; font
 @keyframes llega { from { opacity: 0; transform: translateY(60px) scale(.5); } }
 .foco { position: absolute; top: 0; width: 320px; height: 870px; pointer-events: none;
   background: linear-gradient(#fff6d866, #ffe14d22 70%, transparent); clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); }
-#salon .cartel { position: absolute; left: 24px; top: 20px; background: #000c; border: 3px solid #ff5ad1; border-radius: 22px; padding: 4px 18px;
+#salon .cartel { position: absolute; left: 20px; top: 14px; background: #000c; border: 3px solid #ff5ad1; border-radius: 22px; padding: 4px 18px;
   font-family: 'Bungee'; font-size: 28px; color: #ff5ad1; }
 #salon .cartel b { color: #fff; }
 #salon .vacio { position: absolute; left: 0; right: 0; top: 560px; text-align: center; font-size: 40px; font-weight: 900; text-shadow: 0 3px 0 #000; }
-#salon .ayuda { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); white-space: nowrap; background: #000c; border-radius: 18px;
+#salon .ayuda { position: absolute; right: 20px; top: 14px; white-space: nowrap; background: #000c; border-radius: 18px;
   padding: 4px 18px; font-size: 26px; font-weight: 900; z-index: 15; }
 #salon .ayuda b { color: #ffe14d; }
 /* acciones de los que comentan adentro */
@@ -327,13 +352,14 @@ html, body { width: 100%; height: 100%; background: #000; overflow: hidden; font
 @keyframes p-sube { from { transform: translate(0, 0) scale(.6); opacity: 1; } to { transform: translate(var(--dx), -320px) scale(1.2); opacity: 0; } }
 #salon .part.cae { animation: p-cae linear forwards; }
 @keyframes p-cae { to { transform: translateY(1000px) rotate(360deg); } }
-#dj-globo { position: absolute; left: 700px; top: 120px; max-width: 360px; background: #5ef2ff; color: #0b1a2a; font-weight: 900; font-size: 28px;
+#dj-globo { position: absolute; left: 700px; top: 80px; max-width: 360px; background: #5ef2ff; color: #0b1a2a; font-weight: 900; font-size: 28px;
   border-radius: 20px; padding: 10px 16px; line-height: 1.15; opacity: 0; z-index: 15; }
 #dj-globo::after { content: ''; position: absolute; left: -14px; top: 22px; border: 12px solid transparent; border-right-color: #5ef2ff; border-left: 0; }
 #dj-globo.ver { animation: globo-dj 5s ease forwards; }
 @keyframes globo-dj { 0% { opacity: 0; transform: scale(.6); } 8%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 
 /* capas que se mueven en su propia capa de GPU */
+.bailarin.npc .nombre { display: none; }
 .haz, .bailarin .deriva, .bailarin .cuerpo, #dj, .fx, .pp .fig, #salon .pista .luz { will-change: transform, opacity; }
 
 /* ---------- Modo ligero (iPhone transmitiendo) ---------- */
@@ -344,3 +370,5 @@ html, body { width: 100%; height: 100%; background: #000; overflow: hidden; font
 .ligero .bailarin *, .ligero .part, .ligero .globo, .ligero #meta-texto { text-shadow: none !important; }
 .ligero #meta-texto { -webkit-text-stroke: 1px #000; }
 .ligero #salon .pista .luz { mix-blend-mode: normal; }
+.ligero .npc svg { animation: none; }
+.ligero #r-texto { -webkit-text-stroke: 8px #000; }
