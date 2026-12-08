@@ -181,7 +181,7 @@ function conectarTikTok(nombreUsuario) {
   function reintentar(por, seg) {
     if (esperando) return;
     try { con && con.disconnect(); } catch { }
-    const espera = Math.min(300, seg * Math.max(1, intentos));
+    const espera = Math.min(60, seg * Math.max(1, Math.min(intentos, 3)));
     ponerEstado({ conectado: false, mensaje: `${por}. Reintento en ${espera} s…` });
     esperando = setTimeout(() => { esperando = null; intentar(); }, espera * 1000);
   }

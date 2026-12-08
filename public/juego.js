@@ -371,11 +371,35 @@
     n => `${n}, la fila está corta, ¡aprovecha!`,
     n => `¡${n}! Con una rosa pasas de una 🌹`,
   ];
+  // Frases para llamar a la gente de afuera cuando no hay nadie a quien nombrar
+  const INVITAR = [
+    '¡La fiesta está buenísima adentro! Comenta tu excusa para entrar',
+    '¿Quién quiere pasar? Escribe por qué te dejo entrar',
+    'Aquí entra el que me convenza. ¡Comenta ya!',
+    '¡Dale like para subir la energía de la fiesta!',
+    'Con una rosa entras directo como VIP 🌹',
+    '¡Sígueme y te pongo en la lista de invitados!',
+    'Comparte el live y trae a tus panas a la fiesta',
+    'Dime algo bueno y abro la cuerda. ¡Escribe!',
+    '¿Nadie se atreve? La puerta está abierta 👀',
+    'El que más regale es el rey de la fiesta 👑',
+  ];
+  let ultimaInvitacion = -1, ultimoHablar = Date.now();
   setInterval(() => {
-    if (ocupado || fila.length || salonVisible || hablandoAhora) return;
+    if (ocupado || fila.length || salonVisible || hablandoAhora) { ultimoHablar = Date.now(); return; }
+    if (Date.now() - ultimoHablar < 8000) return;
+    ultimoHablar = Date.now();
     const enFila = new Set(fila.map(f => f.usuario.id));
-    const libres = [...publico.values()].filter(p => p.el && !enFila.has(p.usuario.id) && Date.now() - p.llamado > 180000);
-    if (!libres.length) return;
+    const libres = [...publico.values()].filter(p => p.el && !enFila.has(p.usuario.id) && Date.now() - p.llamado > 90000);
+    if (!libres.length || Math.random() < 0.4) {
+      let i; do { i = Math.floor(Math.random() * INVITAR.length); } while (i === ultimaInvitacion && INVITAR.length > 1);
+      ultimaInvitacion = i;
+      portero.className = 'si';
+      decir(INVITAR[i], '', 5000);
+      habla(INVITAR[i], 'es');
+      setTimeout(() => { if (!ocupado) portero.className = ''; }, 900);
+      return;
+    }
     const p = azarDe(libres); p.llamado = Date.now();
     const texto = azarDe(LLAMADOS)(nombreCorto(p.usuario));
     saltaPublico(p.usuario.id);
@@ -383,7 +407,7 @@
     decir(texto, '', 5500);
     habla(texto.replace(nombreCorto(p.usuario), nombreVoz(p.usuario)), 'es');
     setTimeout(() => { if (!ocupado) portero.className = ''; }, 900);
-  }, 16000);
+  }, 1000);
 
   // ---------- Fila ----------
   function encolar(e) {
