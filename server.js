@@ -24,7 +24,7 @@ app.use(express.static(path.join(__dirname, 'public'), { maxAge: 0 }));
 app.get('/salud', (_, res) => res.json({ ok: true, ...estado }));
 
 // ---------- Voz natural (voces neurales gratis de Microsoft Edge) ----------
-const VOCES = { es: process.env.VOZ_ES || 'es-MX-JorgeNeural', en: process.env.VOZ_EN || 'en-US-AndrewNeural' };
+const VOCES = { es: process.env.VOZ_ES || 'es-VE-SebastianNeural', en: process.env.VOZ_EN || 'en-US-AndrewNeural' };
 const cacheVoz = new Map();
 function generarVoz(texto, lang) {
   const { MsEdgeTTS, OUTPUT_FORMAT } = require('msedge-tts');

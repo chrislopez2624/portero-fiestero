@@ -125,8 +125,65 @@
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
     o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + .05);
   }
+  // ---------- Música de afuera: piano original en bucle (compuesto para el juego) ----------
+  const musica = (() => {
+    const BPM = 92, OCTAVO = 60 / BPM / 2;
+    const midi = n => 440 * Math.pow(2, (n - 69) / 12);
+    // Am – F – C – E  (acordes, bajo y melodía propia)
+    const COMPASES = [
+      { ac: [57, 60, 64], bajo: 45, mel: { 0: 76, 3: 74, 4: 72, 6: 71 } },
+      { ac: [53, 57, 60], bajo: 41, mel: { 0: 69, 2: 72, 4: 77 } },
+      { ac: [55, 60, 64], bajo: 48, mel: { 0: 76, 3: 79, 4: 76, 6: 74 } },
+      { ac: [56, 59, 64], bajo: 40, mel: { 0: 71, 2: 68, 4: 71, 6: 76 } },
+    ];
+    const ARP = [0, 1, 2, 3, 2, 1, 2, 3];
+    let master = null, eco = null, paso = 0, proximo = 0, timer = null, afuera = true, hablando = false, activa = false;
+    const VOL = .2;
+    function nota(n, t, dur, vol) {
+      const f = midi(n), g = ac.createGain();
+      [[1, 'sine', 1], [2, 'triangle', .25], [3, 'sine', .08]].forEach(([m, tipo, v]) => {
+        const o = ac.createOscillator(), gg = ac.createGain();
+        o.type = tipo; o.frequency.value = f * m; gg.gain.value = v;
+        o.connect(gg); gg.connect(g); o.start(t); o.stop(t + dur + .1);
+      });
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008);
+      g.gain.exponentialRampToValueAtTime(.0008, t + dur);
+      g.connect(master);
+    }
+    function tocarPaso(i, t) {
+      const ciclo = Math.floor(i / 32), c = COMPASES[Math.floor(i / 8) % 4], s = i % 8;
+      const ton = ARP[s] === 3 ? c.ac[0] + 12 : c.ac[ARP[s]];
+      nota(ton + 12, t, 1.1, s % 2 ? .18 : .26);                 // arpegio
+      if (s === 0 || s === 4) nota(c.bajo, t, 1.8, .32);         // bajo
+      if (ciclo % 2 === 1 && c.mel[s]) nota(c.mel[s], t, 1.4, .3); // melodía cada 2.ª vuelta
+    }
+    function programar() {
+      while (proximo < ac.currentTime + .15) { tocarPaso(paso++, proximo); proximo += OCTAVO; }
+    }
+    function volumen() {
+      if (!master) return;
+      const v = !afuera ? 0 : hablando ? VOL * .35 : VOL;
+      master.gain.setTargetAtTime(v, ac.currentTime, .25);
+    }
+    return {
+      iniciar() {
+        if (!ac || activa || qs.has('sinmusica')) return;
+        activa = true;
+        master = ac.createGain(); master.gain.value = 0;
+        const filtro = ac.createBiquadFilter(); filtro.type = 'lowpass'; filtro.frequency.value = 2600;
+        eco = ac.createDelay(); eco.delayTime.value = .32;
+        const fb = ac.createGain(); fb.gain.value = .28;
+        master.connect(filtro); filtro.connect(ac.destination);
+        filtro.connect(eco); eco.connect(fb); fb.connect(eco); fb.connect(ac.destination);
+        proximo = ac.currentTime + .1; timer = setInterval(programar, 40); volumen();
+      },
+      afuera(si) { afuera = si; volumen(); },
+      hablando(si) { hablando = si; volumen(); },
+    };
+  })();
+
   const sonido = {
-    si: () => { tono(660, .15, 'triangle', .2); tono(990, .3, 'triangle', .2, .12); },
+    si:() => { tono(660, .15, 'triangle', .2); tono(990, .3, 'triangle', .2, .12); },
     no: () => { tono(150, .45, 'sawtooth', .12); tono(110, .45, 'square', .06); },
     sello: () => tono(120, .18, 'sine', .4, 0, 50),
     vip: () => [523, 659, 784, 1046].forEach((f, i) => tono(f, .25, 'triangle', .16, i * .08)),
@@ -144,7 +201,6 @@
   }
   // Voz natural del servidor; si falla, usa la del navegador
   const audioVoz = new Audio(); audioVoz.preload = 'auto';
-  let vozNaturalOk = true;
   function hablaNatural(limpio, lang) {
     return new Promise((res, mal) => {
       audioVoz.onended = res; audioVoz.onerror = () => mal(new Error('audio'));
@@ -156,8 +212,11 @@
     if (!vozOn) return Promise.resolve();
     const limpio = texto.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}«»"]/gu, '').trim();
     if (!limpio) return Promise.resolve();
-    if (vozNaturalOk) return hablaNatural(limpio, lang).catch(() => { vozNaturalOk = false; setTimeout(() => vozNaturalOk = true, 60000); return hablaRobot(limpio, lang); });
-    return hablaRobot(limpio, lang);
+    musica.hablando(true);
+    const fin = () => musica.hablando(false);
+    // Solo voz natural. La robótica solo si se pide con ?robot
+    const p = hablaNatural(limpio, lang).catch(e => { console.warn('voz natural falló', e); if (qs.has('robot')) return hablaRobot(limpio, lang); });
+    return p.then(fin, fin);
   }
   function hablaRobot(limpio, lang) {
     if (!('speechSynthesis' in window)) return Promise.resolve();
@@ -477,13 +536,13 @@
 
   function verSalon(texto) {
     pintarSalon();
-    $('#salon').classList.add('ver'); salonVisible = true;
+    $('#salon').classList.add('ver'); salonVisible = true; musica.afuera(false);
     tarjeta.className = 'vacia';
     $('#respuesta').className = '';
     $('#r-texto').textContent = texto || '¡Así está la fiesta adentro! 🎉 Comenta para entrar';
     setTimeout(reproducirPendientes, 700);
   }
-  function salirSalon() { $('#salon').classList.remove('ver'); salonVisible = false; }
+  function salirSalon() { $('#salon').classList.remove('ver'); salonVisible = false; musica.afuera(true); }
 
   // ---------- Reglas ----------
   function agregarRegla(e, dec) {
@@ -689,6 +748,7 @@
   async function empezar() {
     inicio.hidden = true;
     try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { }
+    musica.iniciar();
     if (!qs.has('mudo')) { vozOn = true; if ('speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); habla('¡La puerta está abierta! Comenta para entrar a la fiesta.', 'es'); }
     try { await navigator.wakeLock?.request('screen'); } catch { }
   }
