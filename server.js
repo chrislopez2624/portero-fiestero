@@ -172,12 +172,26 @@ function conectarTikTok(nombreUsuario) {
     c.on(WebcastEvent.FOLLOW, d => enviar({ tipo: 'seguir', usuario: persona(d) }));
     c.on(WebcastEvent.SHARE, d => enviar({ tipo: 'compartir', usuario: persona(d) }));
     c.on(WebcastEvent.STREAM_END, d => { console.log('[tiktok] fin de sala', d && d.action); reintentar('El live terminó', 30); });
+    // Diagnóstico: qué tipos de mensaje manda TikTok (se resume cada 60 s en el registro)
+    const tipos = {};
+    c.on(ControlEvent.DECODED_DATA, (tipo, ev) => {
+      tipos[tipo] = (tipos[tipo] || 0) + 1; ultimoMsg = Date.now();
+      if (/Chat|Member|Social|Like|Gift/i.test(tipo)) {
+        const u = (ev && ev.user) || {};
+        console.log('[tt]', tipo, u.nickname || u.uniqueId || '?', ev && ev.content ? '→ ' + String(ev.content).slice(0, 30) : '');
+      }
+    });
+    const resumen = setInterval(() => { if (Object.keys(tipos).length) console.log('[tipos 60s]', JSON.stringify(tipos)); for (const k in tipos) delete tipos[k]; }, 60000);
+    c.on(ControlEvent.DISCONNECTED, () => clearInterval(resumen));
     c.on(ControlEvent.DISCONNECTED, () => reintentar('Se cortó la conexión', 20));
     c.on(ControlEvent.ERROR, e => console.log('[tiktok] error:', e && (e.message || e.info || e)));
     return c;
   }
 
   // Espera cada vez más entre intentos: si se conecta muchas veces seguidas TikTok bloquea un rato (DEVICE_BLOCKED)
+  // Vigilante: si la conexión se queda muda 90 s (sin ningún mensaje de TikTok), se reconecta
+  let ultimoMsg = Date.now();
+  setInterval(() => { if (!esperando && con && Date.now() - ultimoMsg > 90000) { console.log('[vigilante] 90 s sin mensajes de TikTok: reconecto'); ultimoMsg = Date.now(); reintentar('Conexión muda', 5); } }, 15000);
   function reintentar(por, seg) {
     if (esperando) return;
     try { con && con.disconnect(); } catch { }
@@ -207,7 +221,7 @@ function conectarTikTok(nombreUsuario) {
     con = crear();
     conectadoEn = Date.now();
     con.connect()
-      .then(() => { intentos = 0; ponerEstado({ conectado: true, mensaje: `Conectado al live de @${nombreUsuario}` }); })
+      .then(st => { intentos = 0; ultimoMsg = Date.now(); console.log('[sala]', st && st.roomId || con.roomId); ponerEstado({ conectado: true, mensaje: `Conectado al live de @${nombreUsuario}` }); })
       .catch(err => {
         const msg = String((err && err.message) || err);
         const offline = /offline|not live|UserOffline/i.test(msg);
