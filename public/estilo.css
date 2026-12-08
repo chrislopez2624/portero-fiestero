@@ -336,3 +336,19 @@ html, body { width: 100%; height: 100%; background: #000; overflow: hidden; font
 .nivel .ico { animation-duration: 2.4s; }
 /* Capas animadas en su propia capa de GPU */
 #cielo .estrellas, #lasers, .bailarin .cuerpo, #dj, .fx { will-change: transform, opacity; }
+
+/* ---------- Modo ligero (iPhone transmitiendo) ---------- */
+/* Sin animaciones que no paran: solo se mueve lo que cuenta la historia */
+.ligero #cielo .estrellas, .ligero #neon, .ligero .neon, .ligero #tarjeta.vacia .espera,
+.ligero .nivel .ico, .ligero #portero.piensa svg .cabeza, .ligero .foco,
+.ligero #salon .pista div, .ligero #salon .rayos, .ligero #salon .bola, .ligero .fx.bola,
+.ligero #escena.fiesta #cielo, .ligero .luz-adentro { animation: none !important; }
+.ligero #lasers, .ligero #salon .rayos { display: none !important; }
+/* Bailarines y DJ: movimiento más lento (menos cuadros que redibujar) */
+.ligero .bailarin .cuerpo { animation-duration: 1s !important; }
+.ligero #dj { animation-duration: 1s !important; }
+/* Sin brillos ni sombras difuminadas (lo más caro de dibujar) */
+.ligero *, .ligero *::before, .ligero *::after { box-shadow: none !important; filter: none !important; backdrop-filter: none !important; }
+.ligero #neon *, .ligero #neon { animation: none !important; }
+.ligero .bailarin *, .ligero .part, .ligero .globo { text-shadow: none !important; }
+.ligero .nivel .ico img { filter: none !important; }

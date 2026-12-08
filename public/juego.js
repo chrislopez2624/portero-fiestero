@@ -2,6 +2,10 @@
   const $ = s => document.querySelector(s);
   const qs = new URLSearchParams(location.search);
   const escena = $('#escena');
+  // Modo ligero: automático en iPhone/iPad (transmitir + juego a la vez es pesado). ?completo=1 lo quita, ?ligero=1 lo fuerza.
+  const LIGERO = qs.has('ligero') || (!qs.has('completo') && /iPhone|iPad|iPod/.test(navigator.userAgent));
+  if (LIGERO) document.documentElement.classList.add('ligero');
+  let partVivas = 0;
   const inv = $('#invitado');
   const portero = $('#portero');
   const tarjeta = $('#tarjeta');
@@ -450,7 +454,7 @@
     const antes = i >= 0 ? dentro.splice(i, 1)[0] : null;
     const r = ranking.get(e.usuario.id);
     dentro.unshift({ usuario: e.usuario, vip: !!e.vip || !!(antes && antes.vip), monedas: r ? r.monedas : 0 });
-    while (dentro.length > 15) {
+    while (dentro.length > (LIGERO ? 9 : 15)) {
       const R = rey(); const k = dentro.map(x => x !== R).lastIndexOf(true);
       dentro.splice(k < 0 ? dentro.length - 1 : k, 1);
     }
@@ -507,6 +511,8 @@
 
   // Partículas (emojis o imagen de regalo) dentro del salón
   function particula(contenido, x, y, clase, ms) {
+    if (LIGERO && partVivas >= 6) return;
+    partVivas++; setTimeout(() => partVivas--, ms);
     const d = document.createElement('div'); d.className = 'part ' + clase;
     if (contenido.startsWith('http')) { const i = document.createElement('img'); i.src = contenido; i.referrerPolicy = 'no-referrer'; d.appendChild(i); }
     else d.textContent = contenido;
