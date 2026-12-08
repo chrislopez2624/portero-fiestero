@@ -16,11 +16,14 @@
     const tx = lim(sx - cx * s, 1080 - 1080 * s, 0), ty = lim(sy - cy * s, 1920 - 1920 * s, 0);
     mundo.style.transform = s === 1 ? '' : `translate(${tx.toFixed(0)}px, ${ty.toFixed(0)}px) scale(${s})`;
   }
+  // Escena 3D (escena3d.js). Si el teléfono no tiene WebGL, se usa el dibujo 2D de antes.
+  const E3 = () => (window.E3D && window.E3D.listo) ? window.E3D : null;
   const CAM = {
-    general: () => camara(540, 960, 1),
-    portero: () => camara(850, 990, 1.7, 560, 860),
-    invitado: () => camara(525, 1100, 1.45, 540, 900),
-    puerta: () => camara(540, 1010, 1.25, 540, 900),
+    general: () => E3() ? E3().cam('general') : camara(540, 960, 1),
+    portero: () => E3() ? E3().cam('portero') : camara(850, 990, 1.7, 560, 860),
+    invitado: () => E3() ? E3().cam('invitado') : camara(525, 1100, 1.45, 540, 900),
+    puerta: () => E3() ? E3().cam('puerta') : camara(540, 1010, 1.25, 540, 900),
+    castigo: () => E3() ? E3().cam('castigo') : camara(540, 960, 1),
   };
   const azarDe = a => a[Math.floor(Math.random() * a.length)];
 
@@ -122,6 +125,8 @@
       <text x="282" y="-42" font-family="Bungee" font-size="34" text-anchor="middle" fill="#2a1640">...</text>
     </g>
   </svg>`;
+
+  function pose(c) { portero.className = c; const e = E3(); if (e) e.portero(c || 'quieto'); }
 
   // ---------- Sonidos (sin archivos) ----------
   let ac = null;
@@ -288,8 +293,8 @@
     if (!vozOn) return Promise.resolve();
     const limpio = texto.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}«»"@_]/gu, ' ').replace(/\s+/g, ' ').trim();
     if (!limpio) return Promise.resolve();
-    hablandoAhora = true; musica.hablando(true); escena.classList.add('habla');
-    const fin = () => { hablandoAhora = false; musica.hablando(false); escena.classList.remove('habla'); };
+    hablandoAhora = true; musica.hablando(true); escena.classList.add('habla'); E3() && E3().habla(true);
+    const fin = () => { hablandoAhora = false; musica.hablando(false); escena.classList.remove('habla'); E3() && E3().habla(false); };
     return hablaNatural(limpio, lang).catch(e => console.warn('voz natural falló', e)).then(fin, fin);
   }
 
@@ -312,7 +317,7 @@
     $('#r-texto').textContent = texto;
     r.className = ''; void r.offsetWidth; r.className = 'ver ' + clase;
     clearTimeout(timerGlobo);
-    if (!vozOn) { escena.classList.add('habla'); setTimeout(() => { if (!hablandoAhora) escena.classList.remove('habla'); }, Math.min(2600, 60 * texto.length)); }
+    if (!vozOn) { escena.classList.add('habla'); E3() && E3().habla(true); setTimeout(() => { if (!hablandoAhora) { escena.classList.remove('habla'); E3() && E3().habla(false); } }, Math.min(2600, 60 * texto.length)); }
     if (ms) timerGlobo = setTimeout(() => r.classList.remove('ver'), ms);
   }
   const callar = () => { clearTimeout(timerGlobo); $('#respuesta').classList.remove('ver'); };
@@ -342,8 +347,15 @@
     const enFila = new Set(fila.map(f => f.usuario.id));
     const lista = [...publico.values()].sort((a, b) =>
       (enFila.has(b.usuario.id) - enFila.has(a.usuario.id)) || (b.vip - a.vip) || (b.llego - a.llego));
+    const e3 = E3();
+    if (e3) {
+      lista.forEach((p, i) => { p.visible = i < 12; if (p.el) { p.el.remove(); p.el = null; } });
+      e3.fila(lista.map(p => ({ id: p.usuario.id, nombre: nombreCorto(p.usuario), vip: !!p.vip })));
+      return;
+    }
     const cont = $('#publico');
     lista.forEach((p, i) => {
+      p.visible = i < MAX_VISIBLES;
       if (i >= MAX_VISIBLES) { if (p.el) { p.el.remove(); p.el = null; } return; }
       const f = Math.floor(i / 4), k = i % 4, F = FILAS_CALLE[f];
       const enEsta = Math.min(4, Math.min(lista.length, MAX_VISIBLES) - f * 4);
@@ -379,6 +391,7 @@
     }
   })();
   function saltaPublico(id) {
+    if (E3()) E3().salta(id);
     const p = publico.get(id); if (!p || !p.el) return;
     p.el.classList.remove('salta'); void p.el.offsetWidth; p.el.classList.add('salta');
     setTimeout(() => p.el && p.el.classList.remove('salta'), 1900);
@@ -421,15 +434,15 @@
     if (Date.now() - ultimoHablar < 8000) return;
     ultimoHablar = Date.now();
     const enFila = new Set(fila.map(f => f.usuario.id));
-    const libres = [...publico.values()].filter(p => p.el && !enFila.has(p.usuario.id) && Date.now() - p.llamado > 90000);
+    const libres = [...publico.values()].filter(p => p.visible && !enFila.has(p.usuario.id) && Date.now() - p.llamado > 90000);
     if (!libres.length || Math.random() < 0.25) {
       if (salonVisible) return;
       let i; do { i = Math.floor(Math.random() * INVITAR.length); } while (i === ultimaInvitacion && INVITAR.length > 1);
       ultimaInvitacion = i;
-      portero.className = 'si'; CAM.portero();
+      pose('si'); CAM.portero();
       decir(INVITAR[i], '', 5000);
       habla(INVITAR[i], 'es');
-      setTimeout(() => { if (!ocupado) portero.className = ''; }, 900);
+      setTimeout(() => { if (!ocupado) pose(''); }, 900);
       setTimeout(() => { if (!ocupado && !salonVisible) CAM.general(); }, 5000);
       return;
     }
@@ -449,17 +462,18 @@
     ocupado = true; actual = { usuario: u, texto: '' };
     clearTimeout(timerSalon);
     if (salonVisible) { salirSalon(); await espera(650); }
+    prepararLlegada(u, (publico.get(u.id) || {}).vip);
     sacarPublico(u.id);
     try {
       const preg = azarDe(PREGUNTAS);
       await llegaInvitado({ usuario: u });
       mostrarTarjeta({ usuario: u, texto: '' });
       $('#t-motivo').textContent = '❓ ' + preg.charAt(0).toUpperCase() + preg.slice(1);
-      CAM.portero(); portero.className = 'si';
+      CAM.portero(); pose('si');
       const dicho = `${nombreCorto(u)}, ${preg}`;
       decir(dicho + ' ¡Responde en el chat!', '');
       habla(`${nombreVoz(u)}, ${preg} Responde en el chat.`, 'es');
-      setTimeout(() => { if (portero.className === 'si') portero.className = ''; }, 900);
+      setTimeout(() => { if (portero.className === 'si') pose(''); }, 900);
       // espera la respuesta (menos tiempo si hay gente esperando)
       const limite = fila.length ? 10 : 16;
       const rol = $('#t-rol');
@@ -474,14 +488,17 @@
         await atender({ usuario: u, texto: respuesta, vip: (publico.get(u.id) || {}).vip }, true);
       } else {
         const nada = azarDe([`¿No dices nada, ${nombreCorto(u)}? ¡Pa' la fila otra vez!`, `${nombreCorto(u)} se quedó mudo… ¡Siguiente!`, `Silencio total… ${nombreCorto(u)}, vuelve cuando tengas respuesta.`]);
-        portero.className = 'no'; decir(nada, 'no');
+        pose('no'); decir(nada, 'no');
         await Promise.race([habla(nada.replace(nombreCorto(u), nombreVoz(u)), 'es'), espera(4000)]);
         CAM.general();
-        inv.className = 'camina triste';
-        inv.querySelector('.g').style.transform = 'scaleX(-1)';
-        inv.style.left = '-320px';
-        await espera(1000);
-        portero.className = ''; callar(); ponerEspera();
+        if (E3()) await Promise.race([E3().sinRespuesta(), espera(6000)]);
+        else {
+          inv.className = 'camina triste';
+          inv.querySelector('.g').style.transform = 'scaleX(-1)';
+          inv.style.left = '-320px';
+          await espera(1000);
+        }
+        pose(''); callar(); ponerEspera();
         enPublico(u);
       }
     } catch (err) { console.error(err); }
@@ -519,6 +536,7 @@
     clearTimeout(timerSalon);
     ocupado = true;
     actual = fila.shift();
+    prepararLlegada(actual.usuario, actual.vip);
     sacarPublico(actual.usuario.id);
     try { await atender(actual); } catch (err) { console.error(err); }
     actual = null; ocupado = false;
@@ -584,7 +602,20 @@
 
   const CUERDA_CERRADA = 'M30 40 Q170 120 310 40', CUERDA_ABIERTA = 'M30 40 Q40 110 60 140';
 
+  // En 3D el muñeco sale de la fila antes de que se borre de la lista (así no aparece repetido)
+  let llegada3d = null;
+  function prepararLlegada(u, vip) { const e = E3(); if (e) llegada3d = e.alFrente({ id: u.id, nombre: nombreCorto(u), vip: !!vip }); }
   async function llegaInvitado(e, T = espera) {
+    const e3 = E3();
+    if (e3) {
+      sonido.pop(); callar(); CAM.general();
+      const p = llegada3d || e3.alFrente({ id: e.usuario.id, nombre: nombreCorto(e.usuario), vip: !!e.vip });
+      llegada3d = null;
+      await Promise.race([p, espera(7000)]);
+      CAM.invitado();
+      await T(e.vip ? 500 : 900);
+      return;
+    }
     inv.innerHTML = `<div class="g" style="width:100%;height:100%">${personaSVG(e.usuario.id)}</div>`;
     const et = document.createElement('div'); et.className = 'etiqueta'; et.textContent = nombreDe(e.usuario); inv.appendChild(et);
     inv.style.transition = 'none';
@@ -611,15 +642,15 @@
     if (!yaLlego) { mostrarTarjeta(e); await llegaInvitado(e, T); }
     else { $('#t-motivo').textContent = '«' + Portero.corta(e.texto, 80) + '»'; $('#t-rol').textContent = 'Revisando…'; $('#t-rol').className = 'revisando'; }
     CAM.portero();
-    portero.className = 'piensa';
+    pose('piensa');
     await T(e.vip ? 700 : 1200);
 
-    portero.className = dec.aceptado ? 'si' : 'no';
+    pose(dec.aceptado ? 'si' : 'no');
     const s = $('#sello');
     s.textContent = dec.aceptado ? (dec.idioma === 'en' ? 'IN!' : 'PASA') : (dec.idioma === 'en' ? 'NOPE' : 'NO PASA');
     s.className = (dec.aceptado ? 'si' : 'no') + ' ver';
     const rolEl = $('#t-rol'); rolEl.className = ''; rolEl.textContent = dec.aceptado ? rol : '❌ Rechazado';
-    sonido.sello(); setTimeout(() => (dec.aceptado ? sonido.si() : sonido.no()), 150);
+    sonido.sello(); E3() && E3().sello(); setTimeout(() => (dec.aceptado ? sonido.si() : sonido.no()), 150);
     decir(dec.texto, dec.aceptado ? 'si' : 'no');
 
     if (dec.aceptado) {
@@ -635,6 +666,8 @@
       confeti(LIGERO ? 16 : 36);
       mostrarPase(e, rol);
       if (dec.efecto) lanzarEfecto(dec.efecto, dec.idioma);
+      if (E3()) { await Promise.race([E3().aprobar(), espera(7000)]); }
+      else {
       $('#cuerda-path').setAttribute('d', CUERDA_ABIERTA);
       $('#puerta').classList.add('abierta');
       await T(700);
@@ -645,6 +678,14 @@
       await T(1000);
       $('#puerta').classList.remove('abierta');
       $('#cuerda-path').setAttribute('d', CUERDA_CERRADA);
+      }
+    } else if (E3()) {
+      // cada rechazado recibe un castigo distinto
+      CAM.castigo();
+      const c = E3().castigo();
+      aviso(E3().ultimoCastigo, 'grande');
+      await Promise.race([c, espera(8000)]);
+      enPublico(e.usuario);           // vuelve a la fila a intentarlo otra vez
     } else {
       CAM.general();
       inv.className = 'camina triste';
@@ -654,7 +695,7 @@
       enPublico(e.usuario);           // vuelve a la fila a intentarlo otra vez
     }
     CAM.general();
-    portero.className = '';
+    pose('');
     callar();
     escena.classList.remove('estrella-on');
     if (dec.aceptado) { ronda++; pintarRonda(); }
@@ -674,7 +715,7 @@
   // La pista solo se abre cuando el portero aprueba a 5 personas
   const RONDA = 5;
   let ronda = 0;
-  function pintarRonda() { $('#neon .n2').textContent = `★ ${ronda}/${RONDA} APROBADOS PARA ABRIR LA PISTA ★`; }
+  function pintarRonda() { $('#neon .n2').textContent = `★ ${ronda}/${RONDA} APROBADOS PARA ABRIR LA PISTA ★`; E3() && E3().letrero(`${ronda}/${RONDA} APROBADOS`); }
   let salonVisible = false, timerSalon = null, nuevoId = null, reproduciendo = false;
   $('#dj').innerHTML = personaSVG('dj-de-la-fiesta-7');
   const estaDentro = id => dentro.some(x => x.usuario.id === id);
@@ -709,6 +750,12 @@
     const cont = $('#bailarines'); cont.innerHTML = ''; elems.clear();
     $('#salon-cuenta').textContent = adentro;
     const R = reyDentro();
+    if (E3()) {
+      const orden = dentro.map(x => ({ id: x.usuario.id, nombre: nombreCorto(x.usuario), vip: x.vip }));
+      for (let k = 0; orden.length < (LIGERO ? 9 : 14); k++) orden.push({ id: 'npc-baile-' + k, npc: true });
+      E3().verPista(orden, R ? R.usuario.id : null);
+      nuevoId = null; return;
+    }
     let orden = dentro.slice();
     if (R) { orden = orden.filter(x => x !== R); orden.splice(Math.min(2, orden.length), 0, R); }
     // relleno: la pista nunca se ve vacía
@@ -749,6 +796,7 @@
   // Cuando cambia el ritmo, todos cambian de paso
   musica.onEstilo = E => {
     ritmo++;
+    E3() && E3().ritmo(E.bpm);
     if (!salonVisible) return;
     const dur = (60 / E.bpm).toFixed(2);
     elems.forEach((b, id) => { const cu = b.querySelector('.cuerpo'); const st = bailePara(id); cu.className = 'cuerpo ' + st; cu.style.animationDuration = (st === 'd-gira' ? dur * 2 : dur) + 's'; });
@@ -767,8 +815,15 @@
     $('#salon').appendChild(d);
   }
   function hacer(id, texto, tipoForzado) {
-    const b = elems.get(id); if (!b) return;
     const m = tipoForzado ? (MOVS.find(x => x.tipo === tipoForzado) || movDe(texto)) : movDe(texto);
+    if (E3()) {
+      if (!estaDentro(id)) return;
+      E3().accion(id, m.tipo);
+      if (texto) E3().globo(id, Portero.corta(texto, 46));
+      m.emojis.forEach((e, i) => setTimeout(() => E3().emoji(id, e), i * 160));
+      sonido.pop(); return;
+    }
+    const b = elems.get(id); if (!b) return;
     const mov = b.querySelector('.mov');
     mov.className = 'mov'; void mov.offsetWidth; mov.className = 'mov ' + m.tipo;
     setTimeout(() => { mov.className = 'mov'; }, 2200);
@@ -802,6 +857,10 @@
   }
   let ultimoCorazon = 0;
   function corazonesAdentro() {
+    if (E3()) {
+      if (!salonVisible || !dentro.length || Date.now() - ultimoCorazon < 350) return;
+      ultimoCorazon = Date.now(); E3().emoji(azarDe(dentro).usuario.id, azarDe(['❤️', '💖', '💗'])); return;
+    }
     if (!salonVisible || !elems.size || Date.now() - ultimoCorazon < 350) return;
     ultimoCorazon = Date.now();
     const b = azarDe([...elems.values()]);
@@ -826,12 +885,13 @@
 
   function verSalon() {
     ronda = 0; pintarRonda();
+    E3() && E3().ritmo(musica.estilo ? musica.estilo.bpm : 124);
     pintarSalon(); callar();
     $('#salon').classList.add('ver'); salonVisible = true; salonDesde = Date.now(); musica.afuera(false);
     tarjeta.className = 'vacia';
     setTimeout(reproducirPendientes, 700);
   }
-  function salirSalon() { $('#salon').classList.remove('ver'); salonVisible = false; musica.afuera(true); }
+  function salirSalon() { $('#salon').classList.remove('ver'); salonVisible = false; musica.afuera(true); E3() && E3().verCalle(); }
 
   // ---------- Reglas ----------
   function agregarRegla(e) {
@@ -871,7 +931,7 @@
   }
   let timerBaile = null;
   function porteroBaila(ms) {
-    escena.classList.add('bailando'); musica.fiesta(ms);
+    escena.classList.add('bailando'); musica.fiesta(ms); E3() && E3().bailaTodos(ms);
     const capa = $('#efectos');
     if (!capa.querySelector('.bola')) { const bola = document.createElement('div'); bola.className = 'fx bola'; bola.textContent = '🪩'; capa.appendChild(bola); }
     clearTimeout(timerBaile);
@@ -1100,4 +1160,7 @@
 
   ponerEspera();
   pintarRonda();
+  // cuando la escena 3D termina de cargar, se pinta lo que ya había
+  addEventListener('e3d-listo', () => { pintarRonda(); pintarPublico(); });
+  if (E3()) pintarPublico();
 })();

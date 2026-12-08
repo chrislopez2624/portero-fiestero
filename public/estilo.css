@@ -372,3 +372,13 @@ html, body { width: 100%; height: 100%; background: #000; overflow: hidden; font
 .ligero #salon .pista .luz { mix-blend-mode: normal; }
 .ligero .npc svg { animation: none; }
 .ligero #r-texto { -webkit-text-stroke: 8px #000; }
+
+/* ---------- Escena 3D (escena3d.js) ---------- */
+#lienzo { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; z-index: 0; display: none; }
+.con3d #lienzo { display: block; }
+.con3d #mundo { display: none; }
+.con3d #salon { background: none !important; top: 0; height: 1920px; }
+.con3d #salon > :not(.cartel):not(#dj-globo):not(.ayuda):not(.part) { display: none; }
+.con3d #salon .cartel, .con3d #salon .ayuda { top: 584px; }
+.con3d #dj-globo { top: 640px; }
+.con3d #pase-vip { top: 1150px; transform-origin: 50% 50%; }
