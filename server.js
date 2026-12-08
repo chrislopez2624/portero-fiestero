@@ -191,11 +191,11 @@ function conectarTikTok(nombreUsuario) {
   // Espera cada vez más entre intentos: si se conecta muchas veces seguidas TikTok bloquea un rato (DEVICE_BLOCKED)
   // Vigilante: si la conexión se queda muda 90 s (sin ningún mensaje de TikTok), se reconecta
   let ultimoMsg = Date.now();
-  setInterval(() => { if (!esperando && con && Date.now() - ultimoMsg > 90000) { console.log('[vigilante] 90 s sin mensajes de TikTok: reconecto'); ultimoMsg = Date.now(); reintentar('Conexión muda', 5); } }, 15000);
+  // (sin vigilante: reconectar seguido hace que TikTok lo vea como espectadores falsos y restrinja el LIVE)
   function reintentar(por, seg) {
     if (esperando) return;
     try { con && con.disconnect(); } catch { }
-    const espera = Math.min(60, seg * Math.max(1, Math.min(intentos, 3)));
+    const espera = Math.min(300, Math.max(60, seg * Math.max(1, intentos)));
     ponerEstado({ conectado: false, mensaje: `${por}. Reintento en ${espera} s…` });
     esperando = setTimeout(() => { esperando = null; intentar(); }, espera * 1000);
   }
