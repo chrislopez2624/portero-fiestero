@@ -22,6 +22,43 @@ const CLAVE_PANEL = process.env.CLAVE_PANEL || '';
 const app = express();
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: 0 }));
 app.get('/salud', (_, res) => res.json({ ok: true, ...estado }));
+
+// ---------- Voz natural (voces neurales gratis de Microsoft Edge) ----------
+const VOCES = { es: process.env.VOZ_ES || 'es-MX-JorgeNeural', en: process.env.VOZ_EN || 'en-US-AndrewNeural' };
+const cacheVoz = new Map();
+function generarVoz(texto, lang) {
+  const { MsEdgeTTS, OUTPUT_FORMAT } = require('msedge-tts');
+  return new Promise(async (ok, mal) => {
+    try {
+      const tts = new MsEdgeTTS();
+      await tts.setMetadata(VOCES[lang] || VOCES.es, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+      const r = tts.toStream(texto); const s = r.audioStream || r; const trozos = [];
+      const t = setTimeout(() => mal(new Error('tiempo')), 12000);
+      s.on('data', c => trozos.push(c));
+      s.on('end', () => { clearTimeout(t); try { tts.close?.(); } catch { } ok(Buffer.concat(trozos)); });
+      s.on('error', e => { clearTimeout(t); mal(e); });
+    } catch (e) { mal(e); }
+  });
+}
+app.get('/voz', async (req, res) => {
+  const texto = String(req.query.t || '').slice(0, 300).trim();
+  const lang = req.query.l === 'en' ? 'en' : 'es';
+  if (!texto) return res.status(400).end();
+  const clave = lang + '|' + texto;
+  try {
+    let mp3 = cacheVoz.get(clave);
+    if (!mp3) {
+      mp3 = await generarVoz(texto, lang);
+      if (!mp3.length) throw new Error('vacío');
+      cacheVoz.set(clave, mp3);
+      if (cacheVoz.size > 300) cacheVoz.delete(cacheVoz.keys().next().value);
+    }
+    res.set({ 'Content-Type': 'audio/mpeg', 'Cache-Control': 'public, max-age=86400' }).send(mp3);
+  } catch (e) {
+    console.log('Voz falló:', e.message);
+    res.status(503).end();
+  }
+});
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server });
 

@@ -142,14 +142,30 @@
     return voces.find(v => v.lang === lang && /male|hombre|jorge|diego|juan|carlos|pablo|daniel|alex|guy/i.test(v.name))
       || voces.find(v => v.lang === lang) || voces.find(v => v.lang.startsWith(base)) || null;
   }
+  // Voz natural del servidor; si falla, usa la del navegador
+  const audioVoz = new Audio(); audioVoz.preload = 'auto';
+  let vozNaturalOk = true;
+  function hablaNatural(limpio, lang) {
+    return new Promise((res, mal) => {
+      audioVoz.onended = res; audioVoz.onerror = () => mal(new Error('audio'));
+      audioVoz.src = 'voz?l=' + (lang === 'en' ? 'en' : 'es') + '&t=' + encodeURIComponent(limpio);
+      audioVoz.play().catch(mal);
+    });
+  }
   function habla(texto, lang) {
-    if (!vozOn || !('speechSynthesis' in window)) return Promise.resolve();
+    if (!vozOn) return Promise.resolve();
     const limpio = texto.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}«»"]/gu, '').trim();
+    if (!limpio) return Promise.resolve();
+    if (vozNaturalOk) return hablaNatural(limpio, lang).catch(() => { vozNaturalOk = false; setTimeout(() => vozNaturalOk = true, 60000); return hablaRobot(limpio, lang); });
+    return hablaRobot(limpio, lang);
+  }
+  function hablaRobot(limpio, lang) {
+    if (!('speechSynthesis' in window)) return Promise.resolve();
     return new Promise(res => {
       const u = new SpeechSynthesisUtterance(limpio);
       u.lang = lang === 'en' ? 'en-US' : 'es-MX';
       const v = elegirVoz(u.lang); if (v) u.voice = v;
-      u.rate = 1.05; u.pitch = .6; u.onend = res; u.onerror = res;
+      u.rate = 1; u.pitch = .95; u.onend = res; u.onerror = res;
       speechSynthesis.cancel(); speechSynthesis.speak(u);
     });
   }
@@ -673,7 +689,7 @@
   async function empezar() {
     inicio.hidden = true;
     try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { }
-    if ('speechSynthesis' in window && !qs.has('mudo')) { vozOn = true; const u = new SpeechSynthesisUtterance(' '); speechSynthesis.speak(u); }
+    if (!qs.has('mudo')) { vozOn = true; if ('speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); habla('¡La puerta está abierta! Comenta para entrar a la fiesta.', 'es'); }
     try { await navigator.wakeLock?.request('screen'); } catch { }
   }
   if (qs.has('auto')) inicio.hidden = true;
