@@ -146,11 +146,11 @@ function conectarTikTok(nombreUsuario) {
     c.on(WebcastEvent.CHAT, d => {
       if (repetido(d)) return;
       const texto = String(d.content || d.comment || '').trim();
-      if (texto) enviar({ tipo: 'comentario', usuario: persona(d), texto });
+      if (texto) { const u = persona(d); console.log('[chat]', u.id, u.nombre, '→', texto.slice(0, 40)); enviar({ tipo: 'comentario', usuario: u, texto }); }
     });
 
     // Alguien entra al live: aparece en la calle
-    c.on(WebcastEvent.MEMBER, d => { if (!repetido(d)) enviar({ tipo: 'entra', usuario: persona(d) }); });
+    c.on(WebcastEvent.MEMBER, d => { if (!repetido(d)) { const u = persona(d); console.log('[entra]', u.id, u.nombre); enviar({ tipo: 'entra', usuario: u }); } });
     // Cuántos están viendo
     c.on(WebcastEvent.ROOM_USER, d => { const n = Number(d.viewerCount ?? d.totalUser ?? 0); if (n) enviar({ tipo: 'viendo', cantidad: n }); });
 

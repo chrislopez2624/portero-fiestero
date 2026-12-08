@@ -513,7 +513,7 @@
     if (!fila.length) {
       if (!salonVisible) ponerEspera();
       clearTimeout(timerSalon);
-      timerSalon = setTimeout(() => { if (!ocupado && !fila.length) verSalon(); }, 7000);
+
       return;
     }
     clearTimeout(timerSalon);
@@ -657,10 +657,11 @@
     portero.className = '';
     callar();
     escena.classList.remove('estrella-on');
-    const toca = dec.aceptado && adentro % 6 === 0;
-    if (toca || pendientes.length >= 3) {
+    if (dec.aceptado) { ronda++; pintarRonda(); }
+    if (dec.aceptado && ronda >= RONDA) {
+      aviso('🎉 ¡5 APROBADOS! SE ABRE LA PISTA 🎉', 'grande');
       verSalon();
-      await espera(Math.max(6000, pendientes.length * 1000 + 1500));
+      await espera(Math.max(12000, pendientes.length * 1000 + 1500));
       if (fila.length) { salirSalon(); await espera(650); }
     }
   }
@@ -670,6 +671,10 @@
   const elems = new Map();
   const pendientes = [];
   let salonDesde = 0;
+  // La pista solo se abre cuando el portero aprueba a 5 personas
+  const RONDA = 5;
+  let ronda = 0;
+  function pintarRonda() { $('#neon .n2').textContent = `★ ${ronda}/${RONDA} APROBADOS PARA ABRIR LA PISTA ★`; }
   let salonVisible = false, timerSalon = null, nuevoId = null, reproduciendo = false;
   $('#dj').innerHTML = personaSVG('dj-de-la-fiesta-7');
   const estaDentro = id => dentro.some(x => x.usuario.id === id);
@@ -782,7 +787,6 @@
     if (salonVisible) { hacer(u.id, texto, tipo); if (img) lluviaRegalo(img); return; }
     pendientes.push({ id: u.id, texto, tipo, img });
     if (pendientes.length > 8) pendientes.shift();
-    if (!ocupado && !fila.length) verSalon();
   }
   async function reproducirPendientes() {
     if (reproduciendo) return; reproduciendo = true;
@@ -821,6 +825,7 @@
   }, 10000);
 
   function verSalon() {
+    ronda = 0; pintarRonda();
     pintarSalon(); callar();
     $('#salon').classList.add('ver'); salonVisible = true; salonDesde = Date.now(); musica.afuera(false);
     tarjeta.className = 'vacia';
@@ -895,7 +900,7 @@
     enFiesta = true; energia = 0;
     escena.classList.add('fiesta'); sonido.fiesta();
     aviso(texto || '🔥 ¡SE PRENDIÓ LA FIESTA! 🔥', 'grande');
-    if (!ocupado) verSalon(); else porteroBaila(12000);
+    porteroBaila(12000);
     setTimeout(() => { escena.classList.remove('fiesta'); enFiesta = false; $('#energia').style.width = '0%'; }, 15000);
   }
   setInterval(() => { if (!enFiesta && energia > 0) { energia = Math.max(0, energia - 4); $('#energia').style.width = (energia / META_LIKES * 100) + '%'; } }, 5000);
@@ -1010,13 +1015,21 @@
     if (ev.tipo === 'comentario') {
       const texto = String(ev.texto || '').slice(0, 200);
       ultimos.set(ev.usuario.id, texto);
-      if (entrevista && entrevista.usuario.id === ev.usuario.id) { entrevista.responder(texto); return; }
+      if (entrevista && mismaPersona(entrevista.usuario, ev.usuario)) { entrevista.responder(texto); return; }
       if (estaDentro(ev.usuario.id) && !Portero.esRegla(texto) && MOVS.some(m => m.re.test(texto))) { accionAdentro(ev.usuario, texto); return; }
       encolar({ usuario: ev.usuario, texto });
     } else if (ev.tipo === 'regalo') regalo(ev);
     else if (ev.tipo === 'like') likes(Number(ev.cantidad) || 1);
     else if (ev.tipo === 'seguir') { aviso(`➕ ${nombreDe(ev.usuario)} sigue la fiesta ❤️`); enPublico(ev.usuario); saltaPublico(ev.usuario.id); }
     else if (ev.tipo === 'compartir') aviso(`🔁 ${nombreDe(ev.usuario)} compartió el live`);
+  }
+
+  // TikTok a veces manda a la misma persona con otro id: se compara también por nombre
+  function mismaPersona(a, b) {
+    if (!a || !b) return false;
+    if (a.id && a.id === b.id) return true;
+    const n = x => String(x || '').toLowerCase().replace(/\s+/g, '');
+    return !!n(a.nombre) && n(a.nombre) === n(b.nombre);
   }
 
   // ---------- Conexión con el servidor ----------
@@ -1086,4 +1099,5 @@
   else inicio.addEventListener('click', empezar);
 
   ponerEspera();
+  pintarRonda();
 })();
