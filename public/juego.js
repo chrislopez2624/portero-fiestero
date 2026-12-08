@@ -417,12 +417,13 @@
   ];
   let ultimaInvitacion = -1, ultimoHablar = Date.now();
   setInterval(() => {
-    if (ocupado || fila.length || salonVisible || hablandoAhora) { ultimoHablar = Date.now(); return; }
+    if (ocupado || fila.length || hablandoAhora || (salonVisible && Date.now() - salonDesde < 12000)) { ultimoHablar = Date.now(); return; }
     if (Date.now() - ultimoHablar < 8000) return;
     ultimoHablar = Date.now();
     const enFila = new Set(fila.map(f => f.usuario.id));
     const libres = [...publico.values()].filter(p => p.el && !enFila.has(p.usuario.id) && Date.now() - p.llamado > 90000);
-    if (!libres.length || Math.random() < 0.4) {
+    if (!libres.length || Math.random() < 0.25) {
+      if (salonVisible) return;
       let i; do { i = Math.floor(Math.random() * INVITAR.length); } while (i === ultimaInvitacion && INVITAR.length > 1);
       ultimaInvitacion = i;
       portero.className = 'si'; CAM.portero();
@@ -433,13 +434,60 @@
       return;
     }
     const p = azarDe(libres); p.llamado = Date.now();
-    const texto = azarDe(LLAMADOS)(nombreCorto(p.usuario));
-    saltaPublico(p.usuario.id);
-    portero.className = 'si'; CAM.general();
-    decir(texto, '', 5500);
-    habla(texto.replace(nombreCorto(p.usuario), nombreVoz(p.usuario)), 'es');
-    setTimeout(() => { if (!ocupado) portero.className = ''; }, 900);
+    entrevistar(p.usuario);
   }, 1000);
+
+  // ---------- Entrevista: el portero agarra a alguien, le pregunta y espera su respuesta en el chat ----------
+  const PREGUNTAS = [
+    '¿por qué debería dejarte entrar?', '¿qué traes para la fiesta?', '¿quién te invitó?', '¿qué sabes hacer en la pista?',
+    'dime algo que me convenza', '¿cuál es tu talento secreto?', '¿vienes solo o con tu crush?', '¿qué vas a hacer allá adentro?',
+    '¿de dónde nos estás viendo?', '¿qué canción le pides al DJ?',
+  ];
+  let entrevista = null;
+  async function entrevistar(u) {
+    if (ocupado) return;
+    ocupado = true; actual = { usuario: u, texto: '' };
+    clearTimeout(timerSalon);
+    if (salonVisible) { salirSalon(); await espera(650); }
+    sacarPublico(u.id);
+    try {
+      const preg = azarDe(PREGUNTAS);
+      await llegaInvitado({ usuario: u });
+      mostrarTarjeta({ usuario: u, texto: '' });
+      $('#t-motivo').textContent = '❓ ' + preg.charAt(0).toUpperCase() + preg.slice(1);
+      CAM.portero(); portero.className = 'si';
+      const dicho = `${nombreCorto(u)}, ${preg}`;
+      decir(dicho + ' ¡Responde en el chat!', '');
+      habla(`${nombreVoz(u)}, ${preg} Responde en el chat.`, 'es');
+      setTimeout(() => { if (portero.className === 'si') portero.className = ''; }, 900);
+      // espera la respuesta (menos tiempo si hay gente esperando)
+      const limite = fila.length ? 10 : 16;
+      const rol = $('#t-rol');
+      const respuesta = await new Promise(res => {
+        let quedan = limite;
+        const tic = () => { rol.className = 'revisando'; rol.textContent = `⏳ Responde en el chat · ${quedan}`; };
+        tic();
+        const int = setInterval(() => { quedan--; tic(); if (quedan <= 0) { clearInterval(int); entrevista = null; res(null); } }, 1000);
+        entrevista = { usuario: u, responder: t => { clearInterval(int); entrevista = null; res(t); } };
+      });
+      if (respuesta) {
+        await atender({ usuario: u, texto: respuesta, vip: (publico.get(u.id) || {}).vip }, true);
+      } else {
+        const nada = azarDe([`¿No dices nada, ${nombreCorto(u)}? ¡Pa' la fila otra vez!`, `${nombreCorto(u)} se quedó mudo… ¡Siguiente!`, `Silencio total… ${nombreCorto(u)}, vuelve cuando tengas respuesta.`]);
+        portero.className = 'no'; decir(nada, 'no');
+        await Promise.race([habla(nada.replace(nombreCorto(u), nombreVoz(u)), 'es'), espera(4000)]);
+        CAM.general();
+        inv.className = 'camina triste';
+        inv.querySelector('.g').style.transform = 'scaleX(-1)';
+        inv.style.left = '-320px';
+        await espera(1000);
+        portero.className = ''; callar(); ponerEspera();
+        enPublico(u);
+      }
+    } catch (err) { console.error(err); }
+    actual = null; ocupado = false; entrevista = null;
+    setTimeout(siguiente, 150);
+  }
 
   // ---------- Fila ----------
   function encolar(e) {
@@ -536,13 +584,7 @@
 
   const CUERDA_CERRADA = 'M30 40 Q170 120 310 40', CUERDA_ABIERTA = 'M30 40 Q40 110 60 140';
 
-  async function atender(e) {
-    const rapido = fila.length > 8 ? .6 : 1;
-    const T = ms => espera(ms * rapido);
-    if (salonVisible) { salirSalon(); await espera(650); }
-    const dec = Portero.decidir(e);
-    const rol = rolDe(e);
-
+  async function llegaInvitado(e, T = espera) {
     inv.innerHTML = `<div class="g" style="width:100%;height:100%">${personaSVG(e.usuario.id)}</div>`;
     const et = document.createElement('div'); et.className = 'etiqueta'; et.textContent = nombreDe(e.usuario); inv.appendChild(et);
     inv.style.transition = 'none';
@@ -550,16 +592,24 @@
     inv.className = 'camina' + (e.vip ? ' vip' : '');
     void inv.offsetWidth; inv.style.transition = '';
     inv.style.left = '420px';
-    if (e.estrella) escena.classList.add('estrella-on');
-    mostrarTarjeta(e); sonido.pop();
-    callar();
-    CAM.general();
-
+    sonido.pop(); callar(); CAM.general();
     await T(650);
     CAM.invitado();
     await T(900);
     inv.classList.remove('camina');
     await T(e.vip ? 300 : 700);
+  }
+
+  async function atender(e, yaLlego = false) {
+    const rapido = fila.length > 8 ? .6 : 1;
+    const T = ms => espera(ms * rapido);
+    if (salonVisible && !yaLlego) { salirSalon(); await espera(650); }
+    const dec = Portero.decidir(e);
+    const rol = rolDe(e);
+
+    if (e.estrella) escena.classList.add('estrella-on');
+    if (!yaLlego) { mostrarTarjeta(e); await llegaInvitado(e, T); }
+    else { $('#t-motivo').textContent = '«' + Portero.corta(e.texto, 80) + '»'; $('#t-rol').textContent = 'Revisando…'; $('#t-rol').className = 'revisando'; }
     CAM.portero();
     portero.className = 'piensa';
     await T(e.vip ? 700 : 1200);
@@ -619,6 +669,7 @@
   const dentro = [];
   const elems = new Map();
   const pendientes = [];
+  let salonDesde = 0;
   let salonVisible = false, timerSalon = null, nuevoId = null, reproduciendo = false;
   $('#dj').innerHTML = personaSVG('dj-de-la-fiesta-7');
   const estaDentro = id => dentro.some(x => x.usuario.id === id);
@@ -771,7 +822,7 @@
 
   function verSalon() {
     pintarSalon(); callar();
-    $('#salon').classList.add('ver'); salonVisible = true; musica.afuera(false);
+    $('#salon').classList.add('ver'); salonVisible = true; salonDesde = Date.now(); musica.afuera(false);
     tarjeta.className = 'vacia';
     setTimeout(reproducirPendientes, 700);
   }
@@ -959,6 +1010,7 @@
     if (ev.tipo === 'comentario') {
       const texto = String(ev.texto || '').slice(0, 200);
       ultimos.set(ev.usuario.id, texto);
+      if (entrevista && entrevista.usuario.id === ev.usuario.id) { entrevista.responder(texto); return; }
       if (estaDentro(ev.usuario.id) && !Portero.esRegla(texto) && MOVS.some(m => m.re.test(texto))) { accionAdentro(ev.usuario, texto); return; }
       encolar({ usuario: ev.usuario, texto });
     } else if (ev.tipo === 'regalo') regalo(ev);
