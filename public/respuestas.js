@@ -138,6 +138,7 @@ function rellena(plantilla, nombre, motivo) {
   return plantilla.replace(/\{n\}/g, nombre).replace(/\{m\}/g, corta(motivo, 42));
 }
 
+const rechazados = new Set();
 // Devuelve { aceptado, texto, idioma, regla, efecto }
 function decidir(entrada) {
   const { texto, usuario, vip, estrella } = entrada;
@@ -150,16 +151,20 @@ function decidir(entrada) {
 
   if (estrella) return { aceptado: true, texto: rellena(al(r.estrella), nombre, texto), idioma: lang, regla, efecto };
   if (vip) return { aceptado: true, texto: rellena(al(r.vip), nombre, texto), idioma: lang, regla, efecto };
-  if (GROSERIAS.some(g => limpio.includes(g))) return { aceptado: false, texto: rellena(al(r.grosero), nombre, texto), idioma: lang };
-  if (texto.replace(/\s/g, '').length < 6) return { aceptado: false, texto: rellena(al(r.corto), nombre, texto), idioma: lang };
+  const palabras = limpio.normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-zñ]+/);
+  if (GROSERIAS.some(g => palabras.includes(g.normalize('NFD').replace(/[̀-ͯ]/g, '')))) return { aceptado: false, texto: rellena(al(r.grosero), nombre, texto), idioma: lang };
+  // el que ya fue rechazado entra la próxima vez (así nadie se queda afuera para siempre)
+  const insistio = rechazados.has(usuario.id);
+  const fin = res => { if (res.aceptado) rechazados.delete(usuario.id); else rechazados.add(usuario.id); return res; };
+  if (texto.replace(/\s/g, '').length < 6 && !insistio && Math.random() < 0.35) return fin({ aceptado: false, texto: rellena(al(r.corto), nombre, texto), idioma: lang });
 
   if (regla) {
-    const ok = Math.random() < (efecto ? 0.85 : 0.65);
+    const ok = insistio || Math.random() < (efecto ? 0.9 : 0.8);
     const sinInicio = texto.replace(/^\s*(en\s+esta\s+fiesta|en\s+la\s+fiesta|in\s+this\s+(party|club)|at\s+this\s+party)[\s,:]*/i, '');
-    return { aceptado: ok, texto: rellena(al(ok ? r.regla_si : r.regla_no), nombre, sinInicio || texto), idioma: lang, regla: ok, efecto: ok ? efecto : null };
+    return fin({ aceptado: ok, texto: rellena(al(ok ? r.regla_si : r.regla_no), nombre, sinInicio || texto), idioma: lang, regla: ok, efecto: ok ? efecto : null });
   }
-  const ok = Math.random() < 0.6;
-  return { aceptado: ok, texto: rellena(al(ok ? r.si : r.no), nombre, texto), idioma: lang };
+  const ok = insistio || Math.random() < 0.75;
+  return fin({ aceptado: ok, texto: rellena(al(ok ? r.si : r.no), nombre, texto), idioma: lang });
 }
 
 window.Portero = { decidir, idioma, R, rellena, corta, esRegla };
