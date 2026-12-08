@@ -1,0 +1,156 @@
+// Portero de fiesta — servidor
+// Lee el chat, regalos, likes y seguidores de un LIVE de TikTok y los manda al juego (navegador) por WebSocket.
+//
+// Uso:
+//   node server.js tu_usuario      -> se conecta a tu live (tiene que estar en vivo)
+//   node server.js                 -> solo sirve el juego (usa ?demo=1 para probar sin live)
+//
+// En la nube (Hugging Face) se configura con variables:
+//   TIKTOK_USUARIO  tu @ de TikTok
+//   CLAVE_PANEL     clave para usar el panel de pruebas (?panel=1&clave=...)
+
+const http = require('http');
+const os = require('os');
+const path = require('path');
+const express = require('express');
+const { WebSocketServer } = require('ws');
+
+const PORT = Number(process.env.PORT) || 3000;
+const usuario = (process.argv.slice(2).find(a => !a.startsWith('--')) || process.env.TIKTOK_USUARIO || '').replace('@', '').trim();
+const CLAVE_PANEL = process.env.CLAVE_PANEL || '';
+
+const app = express();
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: 0 }));
+app.get('/salud', (_, res) => res.json({ ok: true, ...estado }));
+const server = http.createServer(app);
+const wss = new WebSocketServer({ server });
+
+let estado = { conectado: false, usuario, mensaje: usuario ? 'Conectando…' : 'Sin usuario (modo prueba)' };
+
+function enviar(ev) {
+  const s = JSON.stringify(ev);
+  wss.clients.forEach(c => { if (c.readyState === 1) c.send(s); });
+}
+function ponerEstado(cambios) {
+  estado = { ...estado, ...cambios };
+  console.log('[estado]', estado.mensaje);
+  enviar({ tipo: 'estado', ...estado });
+}
+
+wss.on('connection', ws => {
+  ws.send(JSON.stringify({ tipo: 'estado', ...estado }));
+  // El panel de pruebas puede mandar eventos falsos que se reenvían a todas las pantallas
+  ws.on('message', m => {
+    try {
+      const ev = JSON.parse(m);
+      // En la nube solo con la clave correcta, para que nadie meta comentarios o regalos falsos
+      if (CLAVE_PANEL && ev.clave !== CLAVE_PANEL) return;
+      if (ev && ev.prueba && ev.prueba.tipo) enviar(ev.prueba);
+    } catch { /* ignorar */ }
+  });
+});
+
+// ---------- Imágenes reales de los regalos ----------
+// La lista completa de TikTok es de pago, así que cada vez que alguien manda un regalo
+// guardamos su nombre, precio e imagen en public/regalos.json. Con el uso se completa sola.
+const fs = require('fs');
+const ARCHIVO_REGALOS = path.join(__dirname, 'public', 'regalos.json');
+let regalosConocidos = [];
+try { regalosConocidos = JSON.parse(fs.readFileSync(ARCHIVO_REGALOS, 'utf8')); } catch { regalosConocidos = []; }
+function recordarRegalo(r) {
+  if (!r.nombre || !r.imagen) return;
+  const ya = regalosConocidos.find(g => g.id === r.id || g.nombre === r.nombre);
+  if (ya) { if (!ya.imagen) ya.imagen = r.imagen; return; }
+  regalosConocidos.push(r);
+  try { fs.writeFileSync(ARCHIVO_REGALOS, JSON.stringify(regalosConocidos)); } catch { }
+  enviar({ tipo: 'regalos', lista: regalosConocidos });
+  console.log(`[regalos] nuevo: ${r.nombre} (${r.monedas} monedas)`);
+}
+
+// ---------- TikTok ----------
+const img = m => (m && (m.urlList?.[0] || m.url_list?.[0] || m.url?.[0])) || '';
+function persona(d) {
+  const u = d.user || {};
+  return {
+    id: String(u.id || u.userId || u.displayId || u.uniqueId || u.nickname || Math.random()),
+    nombre: u.nickname || u.displayId || u.uniqueId || 'alguien',
+    foto: img(u.avatarThumb) || img(u.avatarMedium) || img(u.profilePicture) || u.profilePictureUrl || '',
+  };
+}
+
+function conectarTikTok(nombreUsuario) {
+  const { TikTokLiveConnection, WebcastEvent, ControlEvent } = require('tiktok-live-connector');
+  let con = null, esperando = null, intentos = 0;
+
+  function crear() {
+    // Opciones gratis: sin lista de regalos ni info de sala al conectar (eso es de pago en el firmador)
+    const c = new TikTokLiveConnection(nombreUsuario, {
+      enableExtendedGiftInfo: false, fetchRoomInfoOnConnect: false, processInitialData: false,
+      signApiKey: process.env.EULER_API_KEY || undefined,
+    });
+
+    c.on(WebcastEvent.CHAT, d => {
+      const texto = String(d.content || d.comment || '').trim();
+      if (texto) enviar({ tipo: 'comentario', usuario: persona(d), texto });
+    });
+
+    c.on(WebcastEvent.GIFT, d => {
+      const g = d.gift || {};
+      const det = d.giftDetails || {};
+      const tipo = g.type ?? det.giftType;
+      // Regalos en racha (rosas seguidas): se cuentan cuando termina la racha
+      if (tipo === 1 && !d.repeatEnd) return;
+      const nombre = g.name || det.giftName || 'regalo';
+      const precio = Number(g.diamondCount ?? det.diamondCount ?? 1) || 1;
+      const cantidad = Number(d.repeatCount || 1) || 1;
+      const imagen = img(g.image) || img(g.icon) || d.giftPictureUrl || '';
+      recordarRegalo({ id: String(g.id || d.giftId || nombre), nombre, monedas: precio, imagen });
+      enviar({ tipo: 'regalo', usuario: persona(d), regalo: nombre, imagen, monedas: precio * cantidad, cantidad });
+    });
+
+    c.on(WebcastEvent.LIKE, d => enviar({ tipo: 'like', usuario: persona(d), cantidad: Number(d.count ?? d.likeCount) || 1 }));
+    c.on(WebcastEvent.FOLLOW, d => enviar({ tipo: 'seguir', usuario: persona(d) }));
+    c.on(WebcastEvent.SHARE, d => enviar({ tipo: 'compartir', usuario: persona(d) }));
+    c.on(WebcastEvent.STREAM_END, () => reintentar('El live terminó', 60));
+    c.on(ControlEvent.DISCONNECTED, () => reintentar('Se cortó la conexión', 20));
+    c.on(ControlEvent.ERROR, e => console.log('[tiktok] error:', e && (e.message || e.info || e)));
+    return c;
+  }
+
+  // Espera cada vez más entre intentos: si se conecta muchas veces seguidas TikTok bloquea un rato (DEVICE_BLOCKED)
+  function reintentar(por, seg) {
+    if (esperando) return;
+    try { con && con.disconnect(); } catch { }
+    const espera = Math.min(300, seg * Math.max(1, intentos));
+    ponerEstado({ conectado: false, mensaje: `${por}. Reintento en ${espera} s…` });
+    esperando = setTimeout(() => { esperando = null; intentar(); }, espera * 1000);
+  }
+
+  function intentar() {
+    intentos++;
+    con = crear();
+    con.connect()
+      .then(() => { intentos = 0; ponerEstado({ conectado: true, mensaje: `Conectado al live de @${nombreUsuario}` }); })
+      .catch(err => {
+        const msg = String((err && err.message) || err);
+        const offline = /offline|not live|UserOffline/i.test(msg);
+        reintentar(offline ? 'Todavía no estás en vivo' : `No pude conectar (${msg.slice(0, 70)})`, offline ? 30 : 45);
+      });
+  }
+  intentar();
+}
+
+// Al abrir el juego, mandarle los regalos que ya conocemos
+wss.on('connection', ws => { if (regalosConocidos.length) ws.send(JSON.stringify({ tipo: 'regalos', lista: regalosConocidos })); });
+
+server.listen(PORT, '0.0.0.0', () => {
+  const ips = Object.values(os.networkInterfaces()).flat()
+    .filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i.address);
+  console.log('\n=== Portero de fiesta ===');
+  console.log(`En esta PC:        http://localhost:${PORT}`);
+  ips.forEach(ip => console.log(`En el celular:     http://${ip}:${PORT}   (mismo Wi-Fi)`));
+  console.log(`Probar sin live:   http://localhost:${PORT}/?demo=1`);
+  console.log(`Panel de pruebas:  http://localhost:${PORT}/?panel=1\n`);
+  if (usuario) conectarTikTok(usuario);
+  else console.log('Sin usuario: pon tu @ así ->  node server.js tu_usuario\n');
+});

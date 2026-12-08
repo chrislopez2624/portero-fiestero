@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: portero-fiesta
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /salud
+    envVars:
+      - key: TIKTOK_USUARIO
+        sync: false
+      - key: CLAVE_PANEL
+        generateValue: true
+      - key: NODE_VERSION
+        value: "20"

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Portero de fiesta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="marco">
+<div id="escena">
+  <div id="cielo"><div class="estrellas"></div><div id="ciudad"></div></div>
+
+  <!-- Barra de arriba -->
+  <header id="titulo">
+    <h1>¿TE DEJA <span>ENTRAR?</span></h1>
+    <p class="como">Comenta por qué quieres entrar · <i>Comment why you should get in</i></p>
+    <p class="como2">Tip: empieza con <b>«En esta fiesta…»</b> y crea una regla 🎉</p>
+    <div id="contadores">
+      <div class="pill">🎉 Adentro: <b id="adentro">0</b></div>
+      <div class="pill">🚫 Rebotados: <b id="rebotados">0</b></div>
+      <div class="energia"><span>🔥 Energía</span><div class="barra"><div id="energia"></div></div></div>
+    </div>
+  </header>
+
+  <!-- Tarjeta de solicitud -->
+  <section id="tarjeta" class="vacia">
+    <div class="cabecera"><span class="t-titulo">SOLICITUD DE ENTRADA</span><span id="t-pase" class="pase">GENERAL</span></div>
+    <div class="cuerpo">
+      <div class="avatar"><img id="t-foto" alt="" referrerpolicy="no-referrer"><span id="t-inicial"></span></div>
+      <div class="datos">
+        <div id="t-nombre">—</div>
+        <div class="t-label">MOTIVO</div>
+        <div id="t-motivo">—</div>
+      </div>
+    </div>
+    <div id="sello"></div>
+    <div class="espera"><b>¡La puerta está abierta!</b><span>Comenta y haz fila 👇</span></div>
+  </section>
+
+  <!-- Pared del club -->
+  <div id="pared">
+    <div id="neon"><span class="n1">FIESTA</span><span class="n2">★ PRIVADA ★</span></div>
+    <div id="puerta"><div class="luz-adentro"><div class="bailan"></div></div><div class="hoja izq"></div><div class="hoja der"></div></div>
+    <div id="reglas" class="tablero"><h3>📜 REGLAS DE LA FIESTA</h3><ol id="lista-reglas"><li class="nada">Aún no hay reglas.<br>Comenta «En esta fiesta…»</li></ol></div>
+    <div id="vips" class="tablero"><h3>💎 TOP VIP</h3><div id="dueno"></div><ol id="lista-vip"><li class="nada">Manda un regalo y pasa primero</li></ol></div>
+  </div>
+
+  <div id="suelo"><div class="alfombra"></div></div>
+
+  <!-- Cuerda -->
+  <svg id="cuerda" viewBox="0 0 340 160" width="340" height="160">
+    <path id="cuerda-path" d="M30 40 Q170 120 310 40" />
+    <g class="poste" transform="translate(30,0)"><rect x="-9" y="30" width="18" height="120" rx="6"/><circle cx="0" cy="26" r="16"/><ellipse cx="0" cy="152" rx="34" ry="9"/></g>
+    <g class="poste" transform="translate(310,0)"><rect x="-9" y="30" width="18" height="120" rx="6"/><circle cx="0" cy="26" r="16"/><ellipse cx="0" cy="152" rx="34" ry="9"/></g>
+  </svg>
+
+  <div id="invitado"></div>
+  <div id="portero"></div>
+
+  <div id="salon">
+    <div class="pista" id="pista"></div>
+    <div class="cabina"><div id="dj"></div><div class="mesa">DJ 🎧</div></div>
+    <div class="bola">🪩</div>
+    <div class="rayos"></div>
+    <div id="bailarines"></div>
+    <div class="cartel"><b>🎉 ADENTRO DE LA FIESTA</b><span id="salon-cuenta"></span></div>
+    <div id="dj-globo"></div>
+    <div class="ayuda">¿Ya estás adentro? Escribe: <b>baila · salta · gira · beso · fuego</b></div>
+  </div>
+
+  <div id="fila"><span class="lbl">EN FILA</span><div id="fila-lista"></div></div>
+
+  <div id="respuesta"><div class="quien">🕶️ EL PORTERO</div><div id="r-texto">Esperando al primero…</div></div>
+
+  <footer id="regalos">
+    <div class="nivel" id="nivel1"><div class="ico">🌹</div><b class="nom">Rosa</b><span class="mon">🪙 1</span><span class="que">Pase VIP<br>te saltas la fila</span></div>
+    <div class="nivel" id="nivel30"><div class="ico">🍩</div><b class="nom">Rosquilla</b><span class="mon">🪙 30</span><span class="que">Entrada de<br>estrella ⭐</span></div>
+    <div class="nivel" id="nivel100"><div class="ico">🎮</div><b class="nom">Control Retro</b><span class="mon">🪙 100</span><span class="que">Dueño de<br>la fiesta 👑</span></div>
+  </footer>
+
+  <div id="efectos"></div>
+  <div id="lasers"></div>
+  <div id="avisos"></div>
+  <div id="estado"></div>
+</div>
+</div>
+
+<div id="inicio"><div><h2>Portero de fiesta</h2><p>Toca para empezar<br><small>(activa la voz y los sonidos)</small></p></div></div>
+
+<div id="panel" hidden>
+  <input id="p-nombre" placeholder="usuario" value="tester">
+  <input id="p-texto" placeholder="comentario" value="En esta fiesta todos tienen perro">
+  <button data-a="comentario">💬 Comentar</button>
+  <button data-a="regalo1">🌹 Rosa</button>
+  <button data-a="regalo30">🍩 30</button>
+  <button data-a="regalo100">💎 100</button>
+  <button data-a="like">❤️ 50 likes</button>
+  <button data-a="seguir">➕ Seguir</button>
+</div>
+
+<script src="respuestas.js"></script>
+<script src="juego.js"></script>
+</body>
+</html>
