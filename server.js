@@ -148,7 +148,7 @@ function conectarTikTok(nombreUsuario) {
     c.on(WebcastEvent.LIKE, d => enviar({ tipo: 'like', usuario: persona(d), cantidad: Number(d.count ?? d.likeCount) || 1 }));
     c.on(WebcastEvent.FOLLOW, d => enviar({ tipo: 'seguir', usuario: persona(d) }));
     c.on(WebcastEvent.SHARE, d => enviar({ tipo: 'compartir', usuario: persona(d) }));
-    c.on(WebcastEvent.STREAM_END, () => reintentar('El live terminó', 60));
+    c.on(WebcastEvent.STREAM_END, d => { console.log('[tiktok] fin de sala', d && d.action); reintentar('El live terminó', 30); });
     c.on(ControlEvent.DISCONNECTED, () => reintentar('Se cortó la conexión', 20));
     c.on(ControlEvent.ERROR, e => console.log('[tiktok] error:', e && (e.message || e.info || e)));
     return c;
@@ -163,7 +163,23 @@ function conectarTikTok(nombreUsuario) {
     esperando = setTimeout(() => { esperando = null; intentar(); }, espera * 1000);
   }
 
-  function intentar() {
+  // Mira la página pública del live (sin conectarse): status 2 = en vivo
+  async function estaEnVivo() {
+    try {
+      const r = await fetch(`https://www.tiktok.com/@${nombreUsuario}/live`, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36' } });
+      const html = await r.text();
+      const m = html.match(/"liveRoom":\{[^]*?"status":(\d+)/) || html.match(/"status":(\d+)/);
+      return m ? m[1] === '2' : null;
+    } catch { return null; }
+  }
+
+  async function intentar() {
+    const vivo = await estaEnVivo();
+    if (vivo === false) {
+      ponerEstado({ conectado: false, mensaje: 'Todavía no estás en vivo. Reviso cada 30 s…' });
+      esperando = setTimeout(() => { esperando = null; intentar(); }, 30000);
+      return;
+    }
     intentos++;
     con = crear();
     con.connect()

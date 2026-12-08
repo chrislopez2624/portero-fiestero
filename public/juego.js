@@ -158,7 +158,7 @@
       if (ciclo % 2 === 1 && c.mel[s]) nota(c.mel[s], t, 1.4, .3); // melodía cada 2.ª vuelta
     }
     function programar() {
-      while (proximo < ac.currentTime + .15) { tocarPaso(paso++, proximo); proximo += OCTAVO; }
+      while (proximo < ac.currentTime + .4) { tocarPaso(paso++, proximo); proximo += OCTAVO; }
     }
     function volumen() {
       if (!master) return;
@@ -175,7 +175,7 @@
         const fb = ac.createGain(); fb.gain.value = .28;
         master.connect(filtro); filtro.connect(ac.destination);
         filtro.connect(eco); eco.connect(fb); fb.connect(eco); fb.connect(ac.destination);
-        proximo = ac.currentTime + .1; timer = setInterval(programar, 40); volumen();
+        proximo = ac.currentTime + .1; timer = setInterval(programar, 120); volumen();
       },
       afuera(si) { afuera = si; volumen(); },
       hablando(si) { hablando = si; volumen(); },
@@ -684,7 +684,7 @@
     if (ev.tipo === 'comentario') {
       const texto = String(ev.texto || '').slice(0, 200);
       ultimos.set(ev.usuario.id, texto);
-      if (estaDentro(ev.usuario.id) && !Portero.esRegla(texto)) { accionAdentro(ev.usuario, texto); return; }
+      if (estaDentro(ev.usuario.id) && !Portero.esRegla(texto) && MOVS.some(m => m.re.test(texto))) { accionAdentro(ev.usuario, texto); return; }
       encolar({ usuario: ev.usuario, texto });
     } else if (ev.tipo === 'regalo') regalo(ev);
     else if (ev.tipo === 'like') likes(Number(ev.cantidad) || 1);
@@ -747,7 +747,8 @@
   const inicio = $('#inicio');
   async function empezar() {
     inicio.hidden = true;
-    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { }
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { }
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume && ac.resume(); } catch { }
     musica.iniciar();
     if (!qs.has('mudo')) { vozOn = true; if ('speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); habla('¡La puerta está abierta! Comenta para entrar a la fiesta.', 'es'); }
     try { await navigator.wakeLock?.request('screen'); } catch { }
