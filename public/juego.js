@@ -435,6 +435,7 @@
     ultimoHablar = Date.now();
     const enFila = new Set(fila.map(f => f.usuario.id));
     const libres = [...publico.values()].filter(p => p.visible && !enFila.has(p.usuario.id) && Date.now() - p.llamado > 90000);
+    if (!salonVisible && Math.random() < 0.2 && E3() && E3().raro()) { colado(); return; }
     if (!libres.length || Math.random() < 0.25) {
       if (salonVisible) return;
       let i; do { i = Math.floor(Math.random() * INVITAR.length); } while (i === ultimaInvitacion && INVITAR.length > 1);
@@ -449,6 +450,35 @@
     const p = azarDe(libres); p.llamado = Date.now();
     entrevistar(p.usuario);
   }, 1000);
+
+  // ---------- Colados: de vez en cuando uno con gripe o con pinta de malandro intenta entrar y lo sacan ----------
+  const COLADOS = {
+    gripe: { nombre: 'Señor Estornudo', motivo: 'achú… vengo a bailar… ¡achú!', frases: ['¿Con esa gripe? ¡Ni loco! Ve a curarte primero', '¡Achú no es contraseña! Para tu casa con esa gripe', 'Aquí no se contagia nadie. ¡Fuera, gripe!'] },
+    malandro: { nombre: 'El Sospechoso', motivo: 'tranquilo pana, yo vengo en paz…', frases: ['Mmm… esa capucha no me da confianza. ¡No pasas!', 'Con esa pinta de malandro, ni lo sueñes', 'Te estoy viendo… ¡fuera de mi fila, sospechoso!'] },
+  };
+  async function colado() {
+    const e3 = E3(), r = e3 && e3.raro(); if (!r || ocupado) return;
+    const c = COLADOS[r.tipo]; ocupado = true;
+    try {
+      mostrarTarjeta({ usuario: { nombre: c.nombre }, texto: c.motivo });
+      sonido.pop(); callar(); CAM.general();
+      await Promise.race([e3.alFrente({ id: r.id, nombre: null }), espera(7000)]);
+      CAM.invitado(); await espera(900);
+      CAM.portero(); pose('piensa'); await espera(1100);
+      pose('no');
+      const s = $('#sello'); s.textContent = 'NO PASA'; s.className = 'no ver';
+      const rolEl = $('#t-rol'); rolEl.className = ''; rolEl.textContent = r.tipo === 'gripe' ? '🤧 Con gripe' : '🚨 Sospechoso';
+      sonido.sello(); e3.sello(); setTimeout(() => sonido.no(), 150);
+      const frase = azarDe(c.frases); decir(frase, 'no');
+      rebotados++; $('#rebotados').textContent = rebotados;
+      await Promise.all([espera(1900), Promise.race([habla(frase, 'es'), espera(6500)])]);
+      CAM.castigo();
+      const k = e3.castigo(); aviso(e3.ultimoCastigo, 'grande');
+      await Promise.race([k, espera(8000)]);
+    } catch (err) { console.error(err); }
+    CAM.general(); pose(''); callar(); ponerEspera();
+    ocupado = false; pintarPublico(); setTimeout(siguiente, 150);
+  }
 
   // ---------- Entrevista: el portero agarra a alguien, le pregunta y espera su respuesta en el chat ----------
   const PREGUNTAS = [
